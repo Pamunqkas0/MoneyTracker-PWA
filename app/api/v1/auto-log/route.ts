@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { revalidateFinancePages } from "@/app/actions/_shared";
 
 export const runtime = "nodejs";
 
@@ -315,6 +316,8 @@ export async function POST(request: Request) {
     const { error: balanceError } = await supabase.from("bank_accounts")
       .update({ balance: newBalance, updated_at: new Date().toISOString() }).eq("id", account.id).eq("user_id", userId);
     if (balanceError) console.error("[auto-log] Saldo rekening gagal diperbarui:", balanceError.message);
+
+    revalidateFinancePages();
 
     return Response.json({
       success: true,

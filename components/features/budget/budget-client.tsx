@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { startTransition } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import {
   Target,
   Plus,
@@ -36,7 +37,10 @@ import {
 } from "@/components/ui/select";
 import { CATEGORY_META } from "@/lib/mock-data";
 import { AppTopHeader } from "@/components/layout/app-top-header";
-import { GoalDialog } from "@/components/features/budget/goal-dialog";
+const GoalDialog = dynamic(
+  () => import("@/components/features/budget/goal-dialog").then((mod) => mod.GoalDialog),
+  { ssr: false }
+);
 import { cn, formatCurrency } from "@/lib/utils";
 import { upsertBudgetItem, updateSavingsGoal } from "@/app/actions";
 import type { BudgetItemRow, SavingsGoalRow } from "@/lib/supabase/types";
@@ -280,11 +284,11 @@ export function BudgetClient({
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] dark:bg-[#0b0f1a] text-[#18181B] dark:text-[#f1f5f9] px-3 pb-8 pt-0 sm:p-5 md:p-6 lg:p-8 flex justify-center items-start selection:bg-brand-orange/20">
-      <motion.div
+      <m.div
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-6xl rounded-[32px] sm:rounded-[36px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-black/[0.04] dark:border-slate-800 p-5 sm:p-7 md:p-8 shadow-xs flex flex-col gap-6"
+        className="w-full max-w-6xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-5 sm:p-7 md:p-8 shadow-xs flex flex-col gap-6"
       >
         {/* ── 1. TOP HEADER (Navigation & Profile) ── */}
         <AppTopHeader name={name} username={username} />
@@ -487,13 +491,13 @@ export function BudgetClient({
               </div>
 
               {topUpSuccessMsg && (
-                <motion.span
+                <m.span
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100/80 dark:bg-emerald-950/80 px-2.5 py-0.5 rounded-full shrink-0"
                 >
                   {topUpSuccessMsg}
-                </motion.span>
+                </m.span>
               )}
             </div>
 
@@ -811,21 +815,23 @@ export function BudgetClient({
           </div>
         </div>
         </div>
-      </motion.div>
+      </m.div>
 
       {/* ── Dialog Form Target Impian (GoalDialog) ── */}
-      <GoalDialog
-        goal={editingGoal}
-        open={goalDialogOpen}
-        onOpenChange={setGoalDialogOpen}
-      />
+      {goalDialogOpen && (
+        <GoalDialog
+          goal={editingGoal}
+          open={goalDialogOpen}
+          onOpenChange={setGoalDialogOpen}
+        />
+      )}
 
       {/* ── Dialog Form Tambah / Edit Limit Budget ── */}
       <AnimatePresence>
         {budgetDialogOpen && (
           <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[70]" onClick={() => setBudgetDialogOpen(false)} />
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: "100%" }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: "100%" }}
@@ -989,7 +995,7 @@ export function BudgetClient({
                   </div>
                 </form>
               )}
-            </motion.div>
+            </m.div>
           </div>
         )}
       </AnimatePresence>

@@ -1,6 +1,5 @@
-import { getTransactions, getBankAccounts, getAvailableTransactionCategories } from "@/lib/supabase/queries";
+import { getAuthUser, getTransactions, getBankAccounts, getAvailableTransactionCategories } from "@/lib/supabase/queries";
 import { TransactionsClient } from "@/components/features/transactions/transactions-client";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Riwayat Transaksi | MoneyTracker",
@@ -14,10 +13,7 @@ interface TransactionsPageProps {
 }
 
 export default async function TransactionsPage({ searchParams }: TransactionsPageProps) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   const username = user?.email?.split("@")[0] || "Pengguna";
   const name = String(user?.user_metadata?.full_name ?? "").trim() || username;
 

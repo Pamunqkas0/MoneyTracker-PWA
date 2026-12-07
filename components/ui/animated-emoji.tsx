@@ -1,22 +1,60 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import fluentEmojis from "@/lib/fluent-emojis.json";
+
+let emojiMapCache: Record<string, string> | null = null;
+let emojiMapPromise: Promise<Record<string, string>> | null = null;
+const listeners = new Set<() => void>();
+
+function loadEmojiMap(): Promise<Record<string, string>> {
+  if (emojiMapCache) return Promise.resolve(emojiMapCache);
+  if (!emojiMapPromise) {
+    emojiMapPromise = fetch("/data/fluent-emojis.json")
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data: Record<string, string>) => {
+        emojiMapCache = data && typeof data === "object" ? data : {};
+        listeners.forEach((cb) => cb());
+        return emojiMapCache;
+      })
+      .catch(() => {
+        emojiMapCache = {};
+        return emojiMapCache;
+      });
+  }
+  return emojiMapPromise;
+}
 
 interface AnimatedEmojiProps {
   emoji: string;
   className?: string;
-  size?: number; // Optional size to override className dimensions
+  size?: number;
 }
 
 export function AnimatedEmoji({ emoji, className = "w-5 h-5", size }: AnimatedEmojiProps) {
+  const [map, setMap] = useState<Record<string, string> | null>(() => emojiMapCache);
+
+  useEffect(() => {
+    if (emojiMapCache) {
+      setMap(emojiMapCache);
+      return;
+    }
+
+    const onLoaded = () => {
+      if (emojiMapCache) setMap(emojiMapCache);
+    };
+    listeners.add(onLoaded);
+    void loadEmojiMap();
+
+    return () => {
+      listeners.delete(onLoaded);
+    };
+  }, []);
+
   if (!emoji) return null;
 
-  // Sometimes emojis come with variation selectors, remove it to match our map
-  const cleanEmoji = emoji.replace('\uFE0F', '');
-  
-  // @ts-ignore - json indexing
-  const url = fluentEmojis[emoji] || fluentEmojis[cleanEmoji];
+  const cleanEmoji = emoji.replace("\uFE0F", "");
+  const url = map ? map[emoji] || map[cleanEmoji] : undefined;
 
   if (url) {
     if (size) {
@@ -43,6 +81,9 @@ export function AnimatedEmoji({ emoji, className = "w-5 h-5", size }: AnimatedEm
     );
   }
 
-  // Fallback to native text emoji if not found in our mapping
-  return <span className={`inline-flex items-center justify-center leading-none shrink-0 ${className}`}>{emoji}</span>;
+  return (
+    <span className={`inline-flex items-center justify-center leading-none shrink-0 ${className}`}>
+      {emoji}
+    </span>
+  );
 }

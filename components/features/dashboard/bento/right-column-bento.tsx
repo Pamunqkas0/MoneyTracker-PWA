@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight as ArrowUpRightIcon,
@@ -18,8 +19,26 @@ import type { FinancialSummary, MonthlyData } from "@/lib/types";
 import type { BudgetItemRow, StockHoldingRow } from "@/lib/supabase/types";
 import { formatCurrency, cn } from "@/lib/utils";
 import { DEFAULT_IDX_STOCKS } from "@/lib/stocks";
-import { TradingViewStockChart } from "@/components/features/stocks/tradingview-stock-chart";
-import { StockHoldingDialog } from "@/components/features/stocks/stock-holding-dialog";
+const TradingViewStockChart = dynamic(
+  () =>
+    import("@/components/features/stocks/tradingview-stock-chart").then(
+      (mod) => mod.TradingViewStockChart
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[230px] w-full rounded-2xl bg-stone-100/80 dark:bg-slate-800/50 animate-pulse" />
+    ),
+  }
+);
+
+const StockHoldingDialog = dynamic(
+  () =>
+    import("@/components/features/stocks/stock-holding-dialog").then(
+      (mod) => mod.StockHoldingDialog
+    ),
+  { ssr: false }
+);
 import { deleteStockHolding } from "@/app/actions";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 
@@ -365,12 +384,14 @@ export function RightColumnBento({
       </div>
 
       {/* ── Modal Dialog Catat Saham ── */}
-      <StockHoldingDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        holding={editingHolding}
-        onSuccess={() => router.refresh()}
-      />
+      {dialogOpen && (
+        <StockHoldingDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          holding={editingHolding}
+          onSuccess={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }

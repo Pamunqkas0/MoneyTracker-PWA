@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { applyDeficitBudgetAdjustment } from "@/app/actions/deficit-recovery";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import {
@@ -172,7 +172,7 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
                 const depth = Math.abs(distance);
 
                 return (
-                  <motion.article
+                  <m.article
                     key={recommendation.title}
                     aria-hidden={distance !== 0}
                     initial={false}
@@ -203,7 +203,7 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
                         {recommendation.icon}
                       </TactileIconBadge>
                     )}
-                  </motion.article>
+                  </m.article>
                 );
               })}
             </div>

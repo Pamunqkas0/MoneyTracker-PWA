@@ -70,3 +70,11 @@ export function getTrendBg(value: number): string {
   if (value < 0) return "bg-rose-500/10 text-rose-600 dark:text-rose-400";
   return "bg-slate-500/10 text-slate-600 dark:text-slate-400";
 }
+
+export function resolveLogoUrl(logo?: string | null): string {
+  if (!logo) return "";
+  if (logo.startsWith("/logos/") && logo.endsWith(".png")) {
+    return `${logo.slice(0, -4)}.webp`;
+  }
+  return logo;
+}

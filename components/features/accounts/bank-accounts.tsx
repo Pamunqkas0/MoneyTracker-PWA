@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -34,7 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { BANK_PRESETS } from "@/lib/mock-data";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency, cn, resolveLogoUrl } from "@/lib/utils";
 import {
   addBankAccount,
   updateBankAccount,
@@ -98,7 +99,7 @@ function AccountCard({ account, hidden }: { account: BankAccountRow; hidden: boo
           {/* Logo Bank */}
           {isImgLogo ? (
             <div className="bg-white/95 p-1 rounded-md flex items-center justify-center w-9 h-6 shadow-sm shrink-0">
-              <img src={account.logo} alt={account.bank_name} className="max-h-full max-w-full object-contain" />
+              <img src={resolveLogoUrl(account.logo)} alt={account.bank_name} width={32} height={20} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
             </div>
           ) : (
             <span className="text-xl leading-none shrink-0 drop-shadow-sm">{account.logo}</span>
@@ -173,6 +174,21 @@ const editSchema = z.object({
 });
 type EditFormValues = z.infer<typeof editSchema>;
 
+const RECONCILIATION_EXPENSE_CATEGORIES = [
+  { slug: "other", label: "Lainnya / Penyesuaian" },
+  { slug: "food", label: "Makanan" },
+  { slug: "transport", label: "Transport" },
+  { slug: "bills", label: "Tagihan" },
+  { slug: "shopping", label: "Belanja" },
+] as const;
+
+const RECONCILIATION_INCOME_CATEGORIES = [
+  { slug: "other", label: "Lainnya / Penyesuaian" },
+  { slug: "salary", label: "Gaji & Bonus" },
+  { slug: "investment", label: "Investasi" },
+  { slug: "gift", label: "Hadiah" },
+] as const;
+
 /* ── Edit-account dialog ───────────────────────────────── */
 export function EditAccountDialog({
   account,
@@ -187,6 +203,7 @@ export function EditAccountDialog({
   onSuccess?: () => void;
   onDeleted?: () => void;
 }) {
+  const router = useRouter();
   const [rawBalance, setRawBalance] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -194,6 +211,16 @@ export function EditAccountDialog({
   const [errorMsg, setErrorMsg] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [activeCategoryTab, setActiveCategoryTab] = useState<"bank" | "ewallet" | "cash">("bank");
+  const [recordAsTransaction, setRecordAsTransaction] = useState(true);
+  const [reconciliationNote, setReconciliationNote] = useState("");
+  const [reconciliationCategory, setReconciliationCategory] = useState("other");
+  const [recordedReconciliation, setRecordedReconciliation] = useState<{
+    recorded: boolean;
+    delta: number;
+    type: "income" | "expense";
+    amount: number;
+    transactionName: string;
+  } | null>(null);
 
   const {
     register,
@@ -215,6 +242,11 @@ export function EditAccountDialog({
 
   const selectedPresetId = watch("presetId");
   const selectedPreset = BANK_PRESETS.find((p) => p.id === selectedPresetId);
+  const previousBalance = account ? Math.max(0, Math.trunc(Number(account.balance) || 0)) : 0;
+  const currentInputBalance = rawBalance === "" ? 0 : Math.max(0, Math.trunc(Number(rawBalance) || 0));
+  const balanceDelta = account ? currentInputBalance - previousBalance : 0;
+  const reconciliationCategories =
+    balanceDelta < 0 ? RECONCILIATION_EXPENSE_CATEGORIES : RECONCILIATION_INCOME_CATEGORIES;
 
   useEffect(() => {
     if (!account || !open) {
@@ -224,6 +256,10 @@ export function EditAccountDialog({
       setIsSuccess(false);
       setIsLoading(false);
       setIsDeleting(false);
+      setRecordAsTransaction(true);
+      setReconciliationNote("");
+      setReconciliationCategory("other");
+      setRecordedReconciliation(null);
       return;
     }
 
@@ -240,7 +276,17 @@ export function EditAccountDialog({
     setActiveCategoryTab(matchedPreset.type as "bank" | "ewallet" | "cash");
     setErrorMsg("");
     setShowDeleteConfirm(false);
+    setRecordAsTransaction(true);
+    setReconciliationNote("");
+    setReconciliationCategory("other");
+    setRecordedReconciliation(null);
   }, [account, open, reset]);
+
+  useEffect(() => {
+    if (!reconciliationCategories.some((item) => item.slug === reconciliationCategory)) {
+      setReconciliationCategory("other");
+    }
+  }, [reconciliationCategories, reconciliationCategory]);
 
   const handleBalanceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, "");
@@ -279,6 +325,9 @@ export function EditAccountDialog({
         color: preset.color,
         logo: preset.logo,
         gradient: preset.gradient,
+        recordAsTransaction,
+        reconciliationNote,
+        reconciliationCategory,
       });
 
       if (!result.success) {
@@ -290,6 +339,11 @@ export function EditAccountDialog({
       if (typeof window !== "undefined" && window.navigator?.vibrate) {
         window.navigator.vibrate([30, 50, 30]);
       }
+
+      setRecordedReconciliation(result.reconciliation ?? null);
+      startTransition(() => {
+        router.refresh();
+      });
 
       setIsLoading(false);
       setIsSuccess(true);
@@ -404,6 +458,12 @@ export function EditAccountDialog({
                     {formatCurrency(Number(rawBalance) || 0)}
                   </span>.
                 </p>
+                {recordedReconciliation?.recorded && (
+                  <p className="inline-flex items-center justify-center rounded-full bg-stone-100 dark:bg-slate-800 px-3 py-1 text-[11px] font-semibold text-stone-700 dark:text-slate-300">
+                    Selisih {recordedReconciliation.type === "expense" ? "pengeluaran" : "pemasukan"}{" "}
+                    {formatCurrency(recordedReconciliation.amount)} dicatat ke riwayat transaksi
+                  </p>
+                )}
               </div>
             </motion.div>
           ) : (
@@ -501,6 +561,104 @@ export function EditAccountDialog({
                   {errors.balance && (
                     <p className="text-[11px] text-[#E85024] font-medium mt-1">{errors.balance.message}</p>
                   )}
+
+                  {account && balanceDelta !== 0 && (
+                    <div className="mt-1 pt-3 border-t border-black/[0.06] dark:border-slate-700/60 space-y-3">
+                      <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400">
+                        <span>
+                          Sistem: <strong className="text-stone-700 dark:text-slate-200 tabular-nums">{formatCurrency(previousBalance)}</strong>
+                        </span>
+                        <span>
+                          Baru: <strong className="text-stone-900 dark:text-white tabular-nums">{formatCurrency(currentInputBalance)}</strong>
+                        </span>
+                      </div>
+
+                      <div
+                        className={cn(
+                          "rounded-2xl px-3 py-2 text-xs font-bold border",
+                          balanceDelta < 0
+                            ? "bg-[#FDE8DF] text-[#B83B14] border-[#E85024]/20 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-500/20"
+                            : "bg-[#E8F8B8] text-[#2F6810] border-emerald-500/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500/20"
+                        )}
+                      >
+                        {balanceDelta < 0
+                          ? `Selisih Keluar: -${formatCurrency(Math.abs(balanceDelta))} (akan dicatat sebagai Pengeluaran)`
+                          : `Selisih Masuk: +${formatCurrency(balanceDelta)} (akan dicatat sebagai Pemasukan)`}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-semibold text-stone-700 dark:text-slate-200">
+                          Catat selisih ke Riwayat Transaksi
+                        </span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={recordAsTransaction}
+                          onClick={() => setRecordAsTransaction((prev) => !prev)}
+                          className={cn(
+                            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200",
+                            recordAsTransaction
+                              ? "bg-[#E85024]"
+                              : "bg-stone-300 dark:bg-slate-700"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+                              recordAsTransaction ? "translate-x-5" : "translate-x-0"
+                            )}
+                          />
+                        </button>
+                      </div>
+
+                      {recordAsTransaction && (
+                        <div className="space-y-2.5">
+                          <div>
+                            <Label
+                              htmlFor="reconciliation-note"
+                              className="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider mb-1 block"
+                            >
+                              Keterangan / Catatan
+                            </Label>
+                            <Input
+                              id="reconciliation-note"
+                              value={reconciliationNote}
+                              onChange={(e) => setReconciliationNote(e.target.value)}
+                              placeholder="Misal: Lupa catat jajan, biaya admin, parkir..."
+                              maxLength={80}
+                              className="h-9 rounded-xl bg-white dark:bg-slate-800 border-stone-200/70 dark:border-slate-700 text-xs"
+                            />
+                          </div>
+
+                          <div>
+                            <span className="text-[11px] font-bold text-stone-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 block">
+                              Kategori Penyesuaian
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {reconciliationCategories.map((cat) => {
+                                const selected = reconciliationCategory === cat.slug;
+                                return (
+                                  <button
+                                    key={cat.slug}
+                                    type="button"
+                                    onClick={() => setReconciliationCategory(cat.slug)}
+                                    className={cn(
+                                      "rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors cursor-pointer",
+                                      selected
+                                        ? "bg-[#18181B] text-white border-[#18181B] dark:bg-white dark:text-[#18181B] dark:border-white"
+                                        : "bg-white dark:bg-slate-800 text-stone-600 dark:text-slate-300 border-stone-200/70 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-700"
+                                    )}
+                                  >
+                                    {cat.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* 2. Type/Category Switcher Tabs for Presets */}
@@ -573,7 +731,7 @@ export function EditAccountDialog({
                                 )}
                               >
                                 {isImgLogo ? (
-                                  <img src={preset.logo} alt={preset.name} className="max-h-full max-w-full object-contain" />
+                                  <img src={resolveLogoUrl(preset.logo)} alt={preset.name} width={24} height={24} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                 ) : (
                                   <span className="text-base leading-none">{preset.logo}</span>
                                 )}
@@ -799,7 +957,7 @@ export function ManageAccountsDialog({
                     )}
                   >
                     {isImgLogo ? (
-                      <img src={account.logo} alt={account.name} className="max-h-full max-w-full object-contain" />
+                      <img src={resolveLogoUrl(account.logo)} alt={account.name} width={32} height={32} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                     ) : (
                       <span>{account.logo || "💳"}</span>
                     )}
@@ -1179,7 +1337,7 @@ export function AddAccountDialog({ open, onOpenChange }: { open: boolean; onOpen
                                 )}
                               >
                                 {isImgLogo ? (
-                                  <img src={preset.logo} alt={preset.name} className="max-h-full max-w-full object-contain" />
+                                  <img src={resolveLogoUrl(preset.logo)} alt={preset.name} width={24} height={24} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                 ) : (
                                   <span className="text-base leading-none">{preset.logo}</span>
                                 )}
@@ -1368,7 +1526,7 @@ export function BankAccountsWidget({ accounts }: { accounts: BankAccountRow[] })
                     }
                   >
                     {isImgLogo ? (
-                      <img src={account.logo} alt={account.name} className="max-h-full max-w-full object-contain" />
+                      <img src={resolveLogoUrl(account.logo)} alt={account.name} width={32} height={32} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                     ) : (
                       account.logo
                     )}

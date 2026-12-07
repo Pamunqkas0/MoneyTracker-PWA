@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import {
   Home,
   BarChart3,
@@ -22,7 +22,14 @@ import { signOutAction } from "@/lib/auth/actions";
 import { formatCurrency } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { id } from "date-fns/locale";
-import { TransactionDialog } from "@/components/features/transactions/transaction-dialog";
+import dynamic from "next/dynamic";
+const TransactionDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/transaction-dialog").then(
+      (mod) => mod.TransactionDialog
+    ),
+  { ssr: false }
+);
 import type { BankAccountRow, TransactionRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 
@@ -231,7 +238,7 @@ export function DashboardHeader({
             {/* Notification Dropdown */}
             <AnimatePresence>
               {isNotifOpen && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 8, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
@@ -300,7 +307,7 @@ export function DashboardHeader({
                       })
                     )}
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
@@ -326,7 +333,7 @@ export function DashboardHeader({
             {/* Profile Dropdown Menu */}
             <AnimatePresence>
               {isProfileOpen && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: 8, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
@@ -368,7 +375,7 @@ export function DashboardHeader({
                       </button>
                     </form>
                   </div>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
@@ -376,13 +383,15 @@ export function DashboardHeader({
       </header>
 
       {/* Modal Dialog Tambah Transaksi */}
-      <TransactionDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        defaultType={defaultType}
-        bankAccounts={bankAccounts}
-        availableCategories={availableCategories}
-      />
+      {dialogOpen && (
+        <TransactionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          defaultType={defaultType}
+          bankAccounts={bankAccounts}
+          availableCategories={availableCategories}
+        />
+      )}
     </>
   );
 }

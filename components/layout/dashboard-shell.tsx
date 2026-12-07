@@ -1,30 +1,43 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { BottomNav } from "@/components/layout/bottom-nav";
-import { TransactionDialog } from "@/components/features/transactions/transaction-dialog";
+import { RealtimeSyncProvider } from "@/components/providers/realtime-sync-provider";
 import type { BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 
+const TransactionDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/transaction-dialog").then(
+      (mod) => mod.TransactionDialog
+    ),
+  { ssr: false }
+);
+
 interface DashboardShellProps {
   children: React.ReactNode;
+  userId: string;
   bankAccounts: BankAccountRow[];
   availableCategories: AvailableTransactionCategories;
 }
 
-export function DashboardShell({ children, bankAccounts, availableCategories }: DashboardShellProps) {
+export function DashboardShell({ children, userId, bankAccounts, availableCategories }: DashboardShellProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
     <>
+      <RealtimeSyncProvider userId={userId} />
       <div className="pb-safe-nav lg:pb-0">{children}</div>
       <BottomNav onAddClick={() => setDialogOpen(true)} />
-      <TransactionDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        bankAccounts={bankAccounts}
-        availableCategories={availableCategories}
-      />
+      {dialogOpen && (
+        <TransactionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          bankAccounts={bankAccounts}
+          availableCategories={availableCategories}
+        />
+      )}
     </>
   );
 }

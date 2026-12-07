@@ -1,6 +1,6 @@
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, RuntimeCaching, SerwistGlobalConfig } from "serwist";
-import { NetworkOnly, CacheFirst, ExpirationPlugin, Serwist } from "serwist";
+import { NetworkOnly, NetworkFirst, CacheFirst, ExpirationPlugin, Serwist } from "serwist";
 
 // This declares the value of `injectionPoint` to TypeScript.
 // `injectionPoint` is the string that will be replaced by the
@@ -34,6 +34,29 @@ const runtimeCaching: RuntimeCaching[] = [
       fetchOptions: {
         keepalive: false,
       },
+    }),
+  },
+  {
+    matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/"),
+    handler: new NetworkOnly({
+      fetchOptions: {
+        keepalive: false,
+      },
+    }),
+  },
+  {
+    matcher: ({ url, sameOrigin }) =>
+      sameOrigin &&
+      (url.pathname === "/dashboard" || url.pathname.startsWith("/dashboard/")),
+    handler: new NetworkFirst({
+      cacheName: "dashboard-rsc-cache",
+      networkTimeoutSeconds: 3,
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 32,
+          maxAgeSeconds: 24 * 60 * 60,
+        }),
+      ],
     }),
   },
   {

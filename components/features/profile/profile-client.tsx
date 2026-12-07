@@ -17,13 +17,14 @@ import {
   LogOut,
 } from "lucide-react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import { createClient } from "@/lib/supabase/client";
 import { signOutAction } from "@/lib/auth/actions";
 import { PasskeySettingsCard } from "@/components/features/profile/cards/passkey-settings-card";
+import { ChangePasswordCard } from "@/components/features/profile/cards/change-password-card";
 import { CategorySettingsCard } from "@/components/features/profile/cards/category-settings-card";
 import { ThemeSettingsCard } from "@/components/features/profile/cards/theme-settings-card";
 import { AppLockSettingsCard } from "@/components/features/profile/cards/app-lock-settings-card";
@@ -107,11 +108,11 @@ export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
   return (
     <div className="min-h-screen bg-[#F7F4EE] dark:bg-[#0b0f1a] text-[#18181B] dark:text-[#f1f5f9] px-3 pb-3 pt-0 sm:p-5 md:p-6 lg:p-8 flex justify-center items-start selection:bg-brand-orange/20 transition-colors">
       {/* ── Main Canvas Shell ── */}
-      <motion.div
+      <m.div
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-sm border border-black/[0.04] dark:border-slate-800 p-4 sm:p-6 md:p-8 lg:p-10 shadow-xs flex flex-col gap-6 transition-colors"
+        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white dark:bg-[#111827] border border-black/[0.04] dark:border-slate-800 p-4 sm:p-6 md:p-8 lg:p-10 shadow-xs flex flex-col gap-6 transition-colors"
       >
         {/* ════════════════════════════════════════════════════════════════
             1. TOP HEADER BAR (Back | Title & Subtitle | Sign Out)
@@ -362,13 +363,14 @@ export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
           {/* ────── SISI KANAN (lg:col-span-8): Feature & Security Cards ────── */}
           <div className="lg:col-span-8 flex flex-col gap-5">
             <PasskeySettingsCard />
+            <ChangePasswordCard userEmail={user.email} />
             <AppLockSettingsCard />
             <TelegramSettingsCard />
             <CategorySettingsCard categories={categories} />
             <ThemeSettingsCard />
           </div>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

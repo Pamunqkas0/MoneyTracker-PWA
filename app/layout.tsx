@@ -36,6 +36,7 @@ export const viewport: Viewport = {
 
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { AppLockProvider } from "@/components/providers/app-lock-provider";
+import { MotionProvider } from "@/components/providers/motion-provider";
 
 export default function RootLayout({
   children,
@@ -46,11 +47,13 @@ export default function RootLayout({
     <html lang="id" className={`${bricolage.variable} font-sans h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full bg-[var(--background)] text-[var(--foreground)]">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          <AppLockProvider>
-            <SwRegister />
-            {children}
-            <InstallPrompt />
-          </AppLockProvider>
+          <MotionProvider>
+            <AppLockProvider>
+              <SwRegister />
+              {children}
+              <InstallPrompt />
+            </AppLockProvider>
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

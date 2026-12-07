@@ -1,13 +1,9 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { createClient } from "@/lib/supabase/server";
-import { getAvailableTransactionCategories, getBankAccounts } from "@/lib/supabase/queries";
+import { getAuthUser, getAvailableTransactionCategories, getBankAccounts } from "@/lib/supabase/queries";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     redirect("/login");
@@ -19,7 +15,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
 
   return (
-    <DashboardShell bankAccounts={bankAccounts} availableCategories={availableCategories}>
+    <DashboardShell userId={user.id} bankAccounts={bankAccounts} availableCategories={availableCategories}>
       {children}
     </DashboardShell>
   );

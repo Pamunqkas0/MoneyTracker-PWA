@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -11,7 +12,10 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate, daysUntil, cn } from "@/lib/utils";
 import type { UpcomingBillRow } from "@/lib/supabase/types";
-import { BillDialog } from "@/components/features/bills/bill-dialog";
+const BillDialog = dynamic(
+  () => import("@/components/features/bills/bill-dialog").then((mod) => mod.BillDialog),
+  { ssr: false }
+);
 import { deleteUpcomingBill } from "@/app/actions";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 
@@ -201,14 +205,16 @@ export function UpcomingBillsBento({ bills = [] }: UpcomingBillsBentoProps) {
         </div>
       </div>
 
-      <BillDialog
-        bill={editingBill}
-        open={dialogOpen}
-        onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) setEditingBill(null);
-        }}
-      />
+      {dialogOpen && (
+        <BillDialog
+          bill={editingBill}
+          open={dialogOpen}
+          onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) setEditingBill(null);
+          }}
+        />
+      )}
     </>
   );
 }

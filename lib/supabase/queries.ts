@@ -6,6 +6,7 @@
  * untuk menggantikan import dari "@/lib/mock-data".
  */
 
+import { cache } from "react";
 import { createClient } from "./server";
 import { getFallbackCategoryMeta } from "@/lib/categories";
 import type {
@@ -54,6 +55,14 @@ function createSyntheticCategory(slug: string, type: "income" | "expense"): Cate
   };
 }
 
+export const getAuthUser = cache(async () => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+});
+
 // Helper internal untuk generate string ISO batas awal dan akhir bulan (YYYY-MM-DD)
 function getMonthBounds(month?: number, year?: number) {
   const now = new Date();
@@ -71,7 +80,7 @@ function getMonthBounds(month?: number, year?: number) {
 /**
  * Ambil semua transaksi berdasarkan filter bulan dan tahun tertentu.
  */
-export async function getTransactions(month?: number, year?: number, limit = 50): Promise<TransactionRow[]> {
+export const getTransactions = cache(async (month?: number, year?: number, limit = 50): Promise<TransactionRow[]> => {
   const supabase = await createClient();
   const { start, end } = getMonthBounds(month, year);
 
@@ -88,12 +97,12 @@ export async function getTransactions(month?: number, year?: number, limit = 50)
     return [];
   }
   return (data ?? []) as TransactionRow[];
-}
+});
 
 /**
  * Ambil transaksi yang baru ditambahkan dalam 24 jam terakhir.
  */
-export async function getRecentTransactions24h(limit = 10): Promise<TransactionRow[]> {
+export const getRecentTransactions24h = cache(async (limit = 10): Promise<TransactionRow[]> => {
   const supabase = await createClient();
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
@@ -109,9 +118,9 @@ export async function getRecentTransactions24h(limit = 10): Promise<TransactionR
     return [];
   }
   return (data ?? []) as TransactionRow[];
-}
+});
 
-export async function getCategories(): Promise<CategoryRow[]> {
+export const getCategories = cache(async (): Promise<CategoryRow[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
@@ -126,9 +135,9 @@ export async function getCategories(): Promise<CategoryRow[]> {
   }
 
   return (data ?? []) as CategoryRow[];
-}
+});
 
-export async function getAvailableTransactionCategories(): Promise<AvailableTransactionCategories> {
+export const getAvailableTransactionCategories = cache(async (): Promise<AvailableTransactionCategories> => {
   const supabase = await createClient();
 
   const [categoriesResult, transactionsResult, budgetResult] = await Promise.all([
@@ -212,7 +221,7 @@ export async function getAvailableTransactionCategories(): Promise<AvailableTran
     expense: expenseCategories,
     bySlug: Object.fromEntries(Array.from(bySlug.entries())),
   };
-}
+});
 
 /**
  * Tambah transaksi baru.
@@ -258,7 +267,7 @@ export async function deleteTransaction(id: string): Promise<void> {
 /**
  * Ambil semua rekening bank/e-wallet.
  */
-export async function getBankAccounts(): Promise<BankAccountRow[]> {
+export const getBankAccounts = cache(async (): Promise<BankAccountRow[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("bank_accounts")
@@ -270,7 +279,7 @@ export async function getBankAccounts(): Promise<BankAccountRow[]> {
     return [];
   }
   return (data ?? []) as BankAccountRow[];
-}
+});
 
 /**
  * Update saldo rekening.
@@ -290,7 +299,7 @@ export async function updateBankBalance(id: string, balance: number): Promise<vo
 /**
  * Ambil semua budget kategori dengan spent yang dihitung dari transaksi bulan tersebut.
  */
-export async function getBudgetItems(month?: number, year?: number): Promise<BudgetItemRow[]> {
+export const getBudgetItems = cache(async (month?: number, year?: number): Promise<BudgetItemRow[]> => {
   const supabase = await createClient();
   const { start, end } = getMonthBounds(month, year);
 
@@ -332,7 +341,7 @@ export async function getBudgetItems(month?: number, year?: number): Promise<Bud
   }));
 
   return result;
-}
+});
 
 /**
  * Update jumlah yang sudah digunakan (spent) pada sebuah budget item.
@@ -352,7 +361,7 @@ export async function updateBudgetSpent(id: string, spent: number): Promise<void
 /**
  * Ambil semua target tabungan.
  */
-export async function getSavingsGoals(): Promise<SavingsGoalRow[]> {
+export const getSavingsGoals = cache(async (): Promise<SavingsGoalRow[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("savings_goals")
@@ -364,7 +373,7 @@ export async function getSavingsGoals(): Promise<SavingsGoalRow[]> {
     return [];
   }
   return (data ?? []) as SavingsGoalRow[];
-}
+});
 
 /**
  * Update jumlah tabungan saat ini pada sebuah target.
@@ -384,7 +393,7 @@ export async function updateSavingsGoalAmount(id: string, current_amount: number
 /**
  * Ambil tagihan yang akan datang, diurutkan dari yang paling dekat jatuh tempo.
  */
-export async function getUpcomingBills(): Promise<UpcomingBillRow[]> {
+export const getUpcomingBills = cache(async (): Promise<UpcomingBillRow[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("upcoming_bills")
@@ -396,7 +405,7 @@ export async function getUpcomingBills(): Promise<UpcomingBillRow[]> {
     return [];
   }
   return (data ?? []) as UpcomingBillRow[];
-}
+});
 
 // ── Financial Summary ───────────────────────────────────────────────────────
 
@@ -569,7 +578,7 @@ export async function getCategoryExpenses(month?: number, year?: number) {
 /**
  * Ambil semua portofolio saham pengguna yang tercatat.
  */
-export async function getStockHoldings(): Promise<StockHoldingRow[]> {
+export const getStockHoldings = cache(async (): Promise<StockHoldingRow[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("stock_holdings")
@@ -581,5 +590,5 @@ export async function getStockHoldings(): Promise<StockHoldingRow[]> {
     return [];
   }
   return (data ?? []) as StockHoldingRow[];
-}
+});
 

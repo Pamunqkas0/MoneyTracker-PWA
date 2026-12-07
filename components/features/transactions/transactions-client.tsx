@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import {
   Search,
   ChevronLeft,
@@ -41,8 +42,20 @@ import {
 } from "@/components/ui/select";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { removeTransaction, deleteMultipleTransactions } from "@/app/actions";
-import { EditTransactionDialog } from "@/components/features/transactions/edit-transaction-dialog";
-import { TransactionDialog } from "@/components/features/transactions/transaction-dialog";
+const EditTransactionDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/edit-transaction-dialog").then(
+      (mod) => mod.EditTransactionDialog
+    ),
+  { ssr: false }
+);
+const TransactionDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/transaction-dialog").then(
+      (mod) => mod.TransactionDialog
+    ),
+  { ssr: false }
+);
 import { AppTopHeader } from "@/components/layout/app-top-header";
 import { AppPagination } from "@/components/ui/app-pagination";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
@@ -368,13 +381,12 @@ export function TransactionsClient({
   // Real Grouped Display Transactions by Date
   const groupedDisplayTransactions = useMemo(() => {
     const groupsMap: Record<string, { groupLabel: string; netAmount: number; items: TransactionRow[] }> = {};
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
     paginatedTransactions.forEach((tx) => {
       const txDate = tx.date;
       if (!groupsMap[txDate]) {
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-
         let dayLabel = formatDate(txDate, "dd MMMM yyyy");
         if (txDate === todayStr) {
           dayLabel = `Hari Ini • ${formatDate(txDate, "dd MMM yyyy")}`;
@@ -496,11 +508,11 @@ export function TransactionsClient({
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] dark:bg-[#0b0f1a] text-[#18181B] dark:text-[#f1f5f9] px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:p-5 md:p-6 lg:p-8 flex justify-center items-start selection:bg-brand-orange/20">
-      <motion.div
+      <m.div
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-xl md:max-w-2xl lg:max-w-7xl rounded-[32px] sm:rounded-[36px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-black/[0.04] dark:border-slate-800 p-4 sm:p-7 md:p-8 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
+        className="w-full max-w-xl md:max-w-2xl lg:max-w-7xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-4 sm:p-7 md:p-8 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
       >
         
         {/* ══════════════════════════════════════════════════════════
@@ -1104,7 +1116,7 @@ export function TransactionsClient({
                         key={item.id}
                         onClick={() => setEditingTransaction(item)}
                         className={cn(
-                          "p-3 sm:p-3.5 flex items-center justify-between gap-3 rounded-2xl hover:bg-white/80 dark:hover:bg-slate-800/80 transition-all cursor-pointer select-none active:scale-[0.99]",
+                          "p-3 sm:p-3.5 flex items-center justify-between gap-3 rounded-2xl hover:bg-white/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer select-none active:scale-[0.99] [content-visibility:auto] [contain-intrinsic-size:auto_68px]",
                           selectedIds.has(item.id) && "bg-orange-50/70 dark:bg-orange-950/30 ring-1 ring-[#E85024]"
                         )}
                       >
@@ -1200,12 +1212,12 @@ export function TransactionsClient({
 
         </div>
 
-      </motion.div>
+      </m.div>
 
       {/* ── BULK ACTION BAR ── */}
       <AnimatePresence>
         {selectedIds.size > 0 && (
-          <motion.div
+          <m.div
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
@@ -1240,7 +1252,7 @@ export function TransactionsClient({
                 Hapus
               </Button>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -1427,16 +1439,18 @@ export function TransactionsClient({
       </Dialog>
 
       {/* ── EDIT TRANSACTION MODAL ── */}
-      <EditTransactionDialog
-        open={editingTransaction !== null}
-        onOpenChange={(open) => {
-          if (!open) setEditingTransaction(null);
-        }}
-        transaction={editingTransaction}
-        bankAccounts={bankAccounts}
-        availableCategories={availableCategories}
-        onDelete={handleDelete}
-      />
+      {editingTransaction && (
+        <EditTransactionDialog
+          open={editingTransaction !== null}
+          onOpenChange={(open) => {
+            if (!open) setEditingTransaction(null);
+          }}
+          transaction={editingTransaction}
+          bankAccounts={bankAccounts}
+          availableCategories={availableCategories}
+          onDelete={handleDelete}
+        />
+      )}
 
       <Dialog
         open={deleteTarget !== null}
@@ -1496,7 +1510,7 @@ export function TransactionsClient({
 
       <AnimatePresence>
         {deleteFeedback && (
-          <motion.div
+          <m.div
             role="status"
             aria-live="polite"
             initial={{ opacity: 0, x: "-50%", y: -12, scale: 0.96 }}
@@ -1519,17 +1533,19 @@ export function TransactionsClient({
               {deleteFeedback.type === "success" ? <CircleCheck className="h-5 w-5" /> : <X className="h-5 w-5" />}
             </span>
             <span className="text-sm font-semibold">{deleteFeedback.message}</span>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       {/* ── ADD TRANSACTION MODAL ── */}
-      <TransactionDialog
-        open={isAddOpen}
-        onOpenChange={setIsAddOpen}
-        bankAccounts={bankAccounts}
-        availableCategories={availableCategories}
-      />
+      {isAddOpen && (
+        <TransactionDialog
+          open={isAddOpen}
+          onOpenChange={setIsAddOpen}
+          bankAccounts={bankAccounts}
+          availableCategories={availableCategories}
+        />
+      )}
     </div>
   );
 }

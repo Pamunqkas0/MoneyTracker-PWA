@@ -1,12 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { Flag, Plus, PencilLine } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { GoalDialog } from "./goal-dialog";
-import { GoalDetailDialog } from "./goal-detail-dialog";
+const GoalDialog = dynamic(
+  () => import("./goal-dialog").then((mod) => mod.GoalDialog),
+  { ssr: false }
+);
+const GoalDetailDialog = dynamic(
+  () => import("./goal-detail-dialog").then((mod) => mod.GoalDetailDialog),
+  { ssr: false }
+);
 import { formatCurrency, formatDate, cn } from "@/lib/utils";
 import type { SavingsGoalRow } from "@/lib/supabase/types";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
@@ -146,22 +153,26 @@ export function GoalsTracker({ goals }: { goals: SavingsGoalRow[] }) {
       </Card>
 
       {/* Goal Detail View Modal (SavOr Style) */}
-      <GoalDetailDialog
-        goal={selectedGoal}
-        open={detailDialogOpen}
-        onOpenChange={setDetailDialogOpen}
-        onEdit={handleEditFromDetail}
-      />
+      {detailDialogOpen && (
+        <GoalDetailDialog
+          goal={selectedGoal}
+          open={detailDialogOpen}
+          onOpenChange={setDetailDialogOpen}
+          onEdit={handleEditFromDetail}
+        />
+      )}
 
       {/* Goal Form Dialog Modal */}
-      <GoalDialog
-        goal={editingGoal}
-        open={dialogOpen}
-        onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) setEditingGoal(null);
-        }}
-      />
+      {dialogOpen && (
+        <GoalDialog
+          goal={editingGoal}
+          open={dialogOpen}
+          onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) setEditingGoal(null);
+          }}
+        />
+      )}
     </motion.div>
   );
 }

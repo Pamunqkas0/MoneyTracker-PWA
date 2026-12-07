@@ -9,11 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { cn } from "@/lib/utils";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
-import fluentEmojisKeys from "@/lib/fluent-emojis-keys.json";
+import { loadFluentEmojiKeys } from "@/lib/emoji-keys";
 import { updateCategory, deleteCategory } from "@/app/actions";
 import type { CategoryRow } from "@/lib/supabase/types";
-
-const EMOJI_OPTIONS = fluentEmojisKeys as string[];
 
 interface CategorySettingsCardProps {
   categories: CategoryRow[];
@@ -26,6 +24,7 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [visibleEmojiCount, setVisibleEmojiCount] = useState(60);
+  const [emojiOptions, setEmojiOptions] = useState<string[]>([]);
 
   // Form states
   const [editName, setEditName] = useState("");
@@ -42,12 +41,15 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
     setErrorMsg("");
     setVisibleEmojiCount(60); // Reset count
     setIsEditDialogOpen(true);
+    if (emojiOptions.length === 0) {
+      void loadFluentEmojiKeys().then(setEmojiOptions);
+    }
   };
 
   const handleEmojiScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
     if (scrollHeight - scrollTop <= clientHeight + 50) {
-      setVisibleEmojiCount((prev) => Math.min(prev + 60, EMOJI_OPTIONS.length));
+      setVisibleEmojiCount((prev) => Math.min(prev + 60, emojiOptions.length));
     }
   };
 
@@ -226,7 +228,7 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
                   className="grid grid-cols-6 gap-2 max-h-[160px] overflow-y-auto p-1 bg-surface-muted/40 dark:bg-slate-800/60 rounded-2xl border border-black/[0.02] dark:border-slate-700"
                   onScroll={handleEmojiScroll}
                 >
-                  {EMOJI_OPTIONS.slice(0, visibleEmojiCount).map((emoji) => (
+                  {emojiOptions.slice(0, visibleEmojiCount).map((emoji) => (
                     <button
                       key={emoji}
                       type="button"

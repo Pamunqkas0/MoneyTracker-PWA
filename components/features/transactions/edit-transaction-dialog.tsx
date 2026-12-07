@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, startTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -29,7 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { updateTransaction } from "@/app/actions";
 import { BANK_ACCOUNTS as MOCK_BANK_ACCOUNTS } from "@/lib/mock-data";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, resolveLogoUrl } from "@/lib/utils";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import type { BankAccountRow, TransactionRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
@@ -64,6 +65,7 @@ export function EditTransactionDialog({
   availableCategories,
   onDelete,
 }: EditTransactionDialogProps) {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -190,6 +192,10 @@ export function EditTransactionDialog({
       if (typeof window !== "undefined" && window.navigator?.vibrate) {
         window.navigator.vibrate([30, 50, 30]);
       }
+
+      startTransition(() => {
+        router.refresh();
+      });
 
       setIsLoading(false);
       setIsSuccess(true);
@@ -469,7 +475,7 @@ export function EditTransactionDialog({
                                 )}
                               >
                                 <span className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center shrink-0 overflow-hidden">
-                                  {account.logo?.startsWith("/") ? <img src={account.logo} alt="" className="max-h-full max-w-full object-contain" /> : account.logo}
+                                  {account.logo?.startsWith("/") ? <img src={resolveLogoUrl(account.logo)} alt="" width={28} height={28} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" /> : account.logo}
                                 </span>
                                 <span className="min-w-0">
                                   <span className="block truncate text-xs font-semibold text-stone-900 dark:text-slate-100">{account.name}</span>
@@ -525,8 +531,12 @@ export function EditTransactionDialog({
                               >
                                 {isImgLogo ? (
                                   <img
-                                    src={account.logo}
+                                    src={resolveLogoUrl(account.logo)}
                                     alt={account.name}
+                                    width={28}
+                                    height={28}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="max-h-full max-w-full object-contain"
                                   />
                                 ) : (

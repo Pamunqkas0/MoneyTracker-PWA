@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   Home,
   PiggyBank,
@@ -106,7 +106,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
                 aria-current={isActive ? "page" : undefined}
               >
                 {isActive && (
-                  <motion.div
+                  <m.div
                     layoutId="floating-dock-active-pill"
                     className="absolute inset-0 bg-[#1A1A1A] dark:bg-white rounded-full shadow-sm"
                     transition={{
@@ -127,7 +127,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
                     )}
                   />
                   {isActive && (
-                    <motion.span
+                    <m.span
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.9 }}
@@ -135,7 +135,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
                       className="text-sm sm:text-sm font-black text-white dark:text-[#18181B] tracking-tight whitespace-nowrap"
                     >
                       {item.label}
-                    </motion.span>
+                    </m.span>
                   )}
                 </div>
               </Link>
@@ -144,7 +144,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
         </div>
 
         {/* Separate Floating Action Button (+) */}
-        <motion.button
+        <m.button
           type="button"
           onClick={handleAddClick}
           whileTap={{ scale: 0.88, rotate: 90 }}
@@ -155,7 +155,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
           title="Tambah Transaksi"
         >
           <Plus className="w-7 h-7 stroke-[2.8]" />
-        </motion.button>
+        </m.button>
       </div>
     </nav>
   );

@@ -1,6 +1,5 @@
-import { getAvailableTransactionCategories, getBudgetItems, getSavingsGoals } from "@/lib/supabase/queries";
+import { getAuthUser, getAvailableTransactionCategories, getBudgetItems, getSavingsGoals } from "@/lib/supabase/queries";
 import { BudgetClient } from "@/components/features/budget/budget-client";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Savings & Anggaran | MoneyTracker",
@@ -14,10 +13,7 @@ interface BudgetPageProps {
 }
 
 export default async function BudgetPage({ searchParams }: BudgetPageProps) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   const username = user?.email?.split("@")[0] || "Pengguna";
   const name = String(user?.user_metadata?.full_name ?? "").trim() || username;
 

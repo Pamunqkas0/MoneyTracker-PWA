@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import {
   ArrowUpRight,
   Plus,
@@ -15,16 +16,38 @@ import {
   Check,
   PencilLine,
 } from "lucide-react";
-import { TransactionDialog } from "@/components/features/transactions/transaction-dialog";
-import {
-  AddAccountDialog,
-  EditAccountDialog,
-  ManageAccountsDialog,
-} from "@/components/features/accounts/bank-accounts";
+const TransactionDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/transaction-dialog").then(
+      (mod) => mod.TransactionDialog
+    ),
+  { ssr: false }
+);
+const AddAccountDialog = dynamic(
+  () =>
+    import("@/components/features/accounts/bank-accounts").then(
+      (mod) => mod.AddAccountDialog
+    ),
+  { ssr: false }
+);
+const EditAccountDialog = dynamic(
+  () =>
+    import("@/components/features/accounts/bank-accounts").then(
+      (mod) => mod.EditAccountDialog
+    ),
+  { ssr: false }
+);
+const ManageAccountsDialog = dynamic(
+  () =>
+    import("@/components/features/accounts/bank-accounts").then(
+      (mod) => mod.ManageAccountsDialog
+    ),
+  { ssr: false }
+);
 import type { BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 import type { FinancialSummary } from "@/lib/types";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency, cn, resolveLogoUrl } from "@/lib/utils";
 import { triggerHaptic } from "@/lib/haptics";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 
@@ -407,7 +430,7 @@ export function LeftColumnBento({
         expiry: "10/28",
         flag: isImg ? (
           <div className="w-5 h-5 rounded-full bg-white flex items-center justify-center p-0.5 shrink-0 overflow-hidden shadow-2xs">
-            <img src={acc.logo} alt={acc.name} className="w-full h-full object-contain" />
+            <img src={resolveLogoUrl(acc.logo)} alt={acc.name} width={20} height={20} loading="lazy" decoding="async" className="w-full h-full object-contain" />
           </div>
         ) : (
           <span className="text-base leading-none shrink-0">{acc.logo || "🏦"}</span>
@@ -548,7 +571,7 @@ export function LeftColumnBento({
         onClick={handleFlipCard}
         title="Klik untuk membalik kartu (3D Flip)"
       >
-        <motion.div
+        <m.div
           animate={{ rotateY: isFlipped ? 180 : 0 }}
           transition={{ type: "spring", stiffness: 280, damping: 24 }}
           style={{
@@ -698,7 +721,7 @@ export function LeftColumnBento({
               </div>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
 
       {/* ═════════ 3. SLIDE PAGINATION DOTS (Interaktif & Sinkron) ═════════ */}
@@ -807,7 +830,7 @@ export function LeftColumnBento({
                     title={acc.name}
                   >
                     {acc.logo?.startsWith("/") ? (
-                      <img src={acc.logo} alt={acc.name} className="w-full h-full object-contain" />
+                      <img src={resolveLogoUrl(acc.logo)} alt={acc.name} width={24} height={24} loading="lazy" decoding="async" className="w-full h-full object-contain" />
                     ) : (
                       <span>{acc.logo || "🏦"}</span>
                     )}
@@ -824,43 +847,51 @@ export function LeftColumnBento({
       </div>
 
       {/* Transaction Dialog untuk Action Transfer/Receive */}
-      <TransactionDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        defaultType={dialogType}
-        bankAccounts={bankAccounts}
-        availableCategories={availableCategories}
-      />
+      {dialogOpen && (
+        <TransactionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          defaultType={dialogType}
+          bankAccounts={bankAccounts}
+          availableCategories={availableCategories}
+        />
+      )}
 
       {/* Manage Bank Accounts Dialog */}
-      <ManageAccountsDialog
-        open={manageAccountsOpen}
-        onOpenChange={setManageAccountsOpen}
-        accounts={bankAccounts || []}
-        onAddAccount={() => {
-          setManageAccountsOpen(false);
-          setAddAccountOpen(true);
-        }}
-        onEditAccount={(acc) => {
-          setManageAccountsOpen(false);
-          setEditingAccount(acc);
-        }}
-      />
+      {manageAccountsOpen && (
+        <ManageAccountsDialog
+          open={manageAccountsOpen}
+          onOpenChange={setManageAccountsOpen}
+          accounts={bankAccounts || []}
+          onAddAccount={() => {
+            setManageAccountsOpen(false);
+            setAddAccountOpen(true);
+          }}
+          onEditAccount={(acc) => {
+            setManageAccountsOpen(false);
+            setEditingAccount(acc);
+          }}
+        />
+      )}
 
       {/* Edit Bank Account & Balance Dialog */}
-      <EditAccountDialog
-        account={editingAccount}
-        open={!!editingAccount}
-        onOpenChange={(open) => {
-          if (!open) setEditingAccount(null);
-        }}
-      />
+      {editingAccount && (
+        <EditAccountDialog
+          account={editingAccount}
+          open={!!editingAccount}
+          onOpenChange={(open) => {
+            if (!open) setEditingAccount(null);
+          }}
+        />
+      )}
 
       {/* Add Bank Account Dialog */}
-      <AddAccountDialog
-        open={addAccountOpen}
-        onOpenChange={setAddAccountOpen}
-      />
+      {addAccountOpen && (
+        <AddAccountDialog
+          open={addAccountOpen}
+          onOpenChange={setAddAccountOpen}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, startTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,14 +36,12 @@ import { addTransaction, createCategory, createTransferTransaction } from "@/app
 import { scanReceiptAction } from "@/app/actions/receipt";
 import { compressAndConvertToBase64 } from "@/lib/image-utils";
 import { BANK_ACCOUNTS as MOCK_BANK_ACCOUNTS } from "@/lib/mock-data";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, resolveLogoUrl } from "@/lib/utils";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import type { BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories, CategoryOption } from "@/lib/supabase/queries";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
-import fluentEmojisKeys from "@/lib/fluent-emojis-keys.json";
-
-const EMOJI_OPTIONS = fluentEmojisKeys as string[];
+import { loadFluentEmojiKeys } from "@/lib/emoji-keys";
 const COLOR_OPTIONS = ["#E85024", "#FAD170", "#D8F5A2", "#FDD5C1", "#E0E6FD", "#DAEFEA", "#10b981", "#6366f1", "#f59e0b", "#3b82f6", "#ec4899", "#8b5cf6"];
 
 function slugifyCategoryName(name: string) {
@@ -146,6 +145,7 @@ export function TransactionDialog({
   bankAccounts = [],
   availableCategories,
 }: TransactionDialogProps) {
+  const router = useRouter();
   const [step, setStep] = useState(0); // 0: Info Awal, 1: Detail Lengkap, 2: Sukses, 3: Form Kategori Kustom
   const [isLoading, setLoading] = useState(false);
   const [rawAmount, setRawAmount] = useState("");
@@ -162,6 +162,13 @@ export function TransactionDialog({
   const [newCatName, setNewCatName] = useState("");
   const [newCatEmoji, setNewCatEmoji] = useState("🏷️");
   const [newCatColor, setNewCatColor] = useState("#E85024");
+  const [emojiOptions, setEmojiOptions] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (step === 3 && emojiOptions.length === 0) {
+      void loadFluentEmojiKeys().then(setEmojiOptions);
+    }
+  }, [step, emojiOptions.length]);
 
   // Muat kategori kustom saat dialog dibuka
   useEffect(() => {
@@ -412,6 +419,10 @@ export function TransactionDialog({
     if (typeof window !== "undefined" && window.navigator?.vibrate) {
       window.navigator.vibrate([30, 50, 30]); // Success vibration pattern
     }
+
+    startTransition(() => {
+      router.refresh();
+    });
 
     setStep(2);
     setTimeout(() => {
@@ -772,7 +783,7 @@ export function TransactionDialog({
                                 )}
                               >
                                 {isImgLogo ? (
-                                  <img src={account.logo} alt={account.name} className="max-h-full max-w-full object-contain" />
+                                  <img src={resolveLogoUrl(account.logo)} alt={account.name} width={28} height={28} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                 ) : (
                                   <span className="text-base leading-none">{account.logo}</span>
                                 )}
@@ -825,7 +836,7 @@ export function TransactionDialog({
                                 >
                                   <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 shadow-2xs flex items-center justify-center p-1 shrink-0 overflow-hidden border border-black/[0.02] dark:border-slate-800">
                                     {isImgLogo ? (
-                                      <img src={account.logo} alt={account.name} className="max-h-full max-w-full object-contain" />
+                                      <img src={resolveLogoUrl(account.logo)} alt={account.name} width={28} height={28} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                     ) : (
                                       <span className="text-sm leading-none">{account.logo}</span>
                                     )}
@@ -903,7 +914,7 @@ export function TransactionDialog({
                     isSelectedBankImgLogo ? "p-1" : ""
                   )}>
                     {isSelectedBankImgLogo ? (
-                      <img src={selectedBank?.logo} alt={selectedBank?.name} className="max-h-full max-w-full object-contain" />
+                      <img src={resolveLogoUrl(selectedBank?.logo)} alt={selectedBank?.name} width={28} height={28} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                     ) : (
                       selectedBank?.logo
                     )}
@@ -1070,7 +1081,7 @@ export function TransactionDialog({
                 <div className="space-y-1.5">
                   <span className="text-xs font-semibold text-stone-500 dark:text-slate-400">Pilih Emoji</span>
                   <div className="flex flex-wrap gap-1.5 p-2 rounded-2xl border border-stone-200/60 dark:border-slate-800 bg-surface-muted/40 dark:bg-slate-800/40 max-h-[130px] overflow-y-auto custom-scrollbar">
-                    {EMOJI_OPTIONS.map((emoji, idx) => (
+                    {emojiOptions.map((emoji, idx) => (
                       <button
                         key={`${emoji}-${idx}`}
                         type="button"

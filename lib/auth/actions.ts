@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -82,4 +83,85 @@ export async function signOutAction() {
 
   revalidatePath("/", "layout");
   redirect("/login");
+}
+
+const updatePasswordSchema = z
+  .object({
+    newPassword: z.string().min(6, "Password baru minimal 6 karakter."),
+    confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi."),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Konfirmasi password tidak cocok.",
+    path: ["confirmPassword"],
+  });
+
+export async function updatePasswordAction(
+  _state: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const parsed = updatePasswordSchema.safeParse({
+    newPassword: formData.get("newPassword"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data password tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return { error: "Sesi tidak terverifikasi. Silakan login atau buka ulang link reset password." };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.newPassword,
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/dashboard/profile");
+  return { success: "Password login berhasil diatur ulang." };
+}
+
+const resetRequestSchema = z.object({
+  email: z.string().trim().email("Email tidak valid."),
+});
+
+export async function requestPasswordResetAction(
+  _state: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const parsed = resetRequestSchema.safeParse({
+    email: formData.get("email"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Email tidak valid." };
+  }
+
+  const headersList = await headers();
+  const originHeader = headersList.get("origin");
+  const host = headersList.get("x-forwarded-host") ?? headersList.get("host");
+  const proto = headersList.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  const origin =
+    originHeader ||
+    (host ? `${proto}://${host}` : process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${origin}/login?mode=reset-password`,
+  });
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return { success: "Link reset password telah dikirim ke email Anda." };
 }

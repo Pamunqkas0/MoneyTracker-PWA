@@ -1,8 +1,8 @@
 import { DashboardClient } from "@/components/features/dashboard/dashboard-client";
 import { getDeficitRecoveryPlan } from "@/app/actions/deficit-recovery";
-import { createClient } from "@/lib/supabase/server";
 
 import {
+  getAuthUser,
   getTransactions,
   getBankAccounts,
   getAvailableTransactionCategories,
@@ -28,10 +28,7 @@ interface DashboardPageProps {
 }
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   const username =
     String(user?.user_metadata?.full_name ?? "").trim() ||
     user?.email?.split("@")[0] ||

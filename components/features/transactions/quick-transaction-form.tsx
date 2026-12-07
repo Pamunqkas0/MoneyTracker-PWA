@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, startTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -18,13 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, resolveLogoUrl } from "@/lib/utils";
 import { addTransaction, createCategory, createTransferTransaction } from "@/app/actions";
 import type { AvailableTransactionCategories, CategoryOption } from "@/lib/supabase/queries";
 import type { BankAccountRow } from "@/lib/supabase/types";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
-import fluentEmojisKeys from "@/lib/fluent-emojis-keys.json";
-const EMOJI_OPTIONS = fluentEmojisKeys as string[];
+import { loadFluentEmojiKeys } from "@/lib/emoji-keys";
 const COLOR_OPTIONS = ["#10b981", "#6366f1", "#f59e0b", "#3b82f6", "#ec4899", "#14b8a6", "#8b5cf6", "#06b6d4", "#f97316", "#ef4444"];
 
 function slugifyCategoryName(name: string) {
@@ -84,6 +84,7 @@ export function QuickTransactionForm({
   bankAccounts: BankAccountRow[];
   availableCategories: AvailableTransactionCategories;
 }) {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -94,6 +95,7 @@ export function QuickTransactionForm({
   const [newCatEmoji, setNewCatEmoji] = useState("🏷️");
   const [newCatColor, setNewCatColor] = useState("#10b981");
   const [visibleEmojiCount, setVisibleEmojiCount] = useState(60);
+  const [emojiOptions, setEmojiOptions] = useState<string[]>([]);
 
   const {
     register,
@@ -151,12 +153,15 @@ export function QuickTransactionForm({
     setNewCatEmoji("🏷️");
     setNewCatColor("#10b981");
     setVisibleEmojiCount(60);
+    if (emojiOptions.length === 0) {
+      void loadFluentEmojiKeys().then(setEmojiOptions);
+    }
   };
 
   const handleEmojiScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
     if (scrollHeight - scrollTop <= clientHeight + 50) {
-      setVisibleEmojiCount((prev) => Math.min(prev + 60, EMOJI_OPTIONS.length));
+      setVisibleEmojiCount((prev) => Math.min(prev + 60, emojiOptions.length));
     }
   };
 
@@ -244,6 +249,10 @@ export function QuickTransactionForm({
       if (typeof window !== "undefined" && window.navigator?.vibrate) {
         window.navigator.vibrate([30, 50, 30]); // Success vibration pattern
       }
+
+      startTransition(() => {
+        router.refresh();
+      });
 
       setIsLoading(false);
       setIsSuccess(true);
@@ -500,7 +509,7 @@ export function QuickTransactionForm({
                               className="grid grid-cols-6 gap-2 max-h-[140px] overflow-y-auto custom-scrollbar p-1"
                               onScroll={handleEmojiScroll}
                             >
-                              {EMOJI_OPTIONS.slice(0, visibleEmojiCount).map((emoji) => (
+                              {emojiOptions.slice(0, visibleEmojiCount).map((emoji) => (
                                 <button
                                   key={emoji}
                                   type="button"
@@ -573,7 +582,7 @@ export function QuickTransactionForm({
                               <>
                                 {selectedAccount.logo?.startsWith("/") ? (
                                   <div className="bg-white dark:bg-neutral-800 p-0.5 rounded border border-[var(--card-border)]/40 flex items-center justify-center w-6 h-4 shrink-0 shadow-sm">
-                                    <img src={selectedAccount.logo} alt="" className="max-h-full max-w-full object-contain" />
+                                    <img src={resolveLogoUrl(selectedAccount.logo)} alt="" width={20} height={20} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                   </div>
                                 ) : (
                                   <span className="text-sm leading-none shrink-0">{selectedAccount.logo}</span>
@@ -595,7 +604,7 @@ export function QuickTransactionForm({
                                   <span className="flex items-center gap-2 truncate">
                                     {isImgLogo ? (
                                       <div className="bg-white p-0.5 rounded border border-neutral-200 dark:border-neutral-800 flex items-center justify-center w-6 h-4 shrink-0">
-                                        <img src={account.logo} alt="" className="max-h-full max-w-full object-contain" />
+                                        <img src={resolveLogoUrl(account.logo)} alt="" width={20} height={20} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                       </div>
                                     ) : (
                                       <span className="text-base leading-none shrink-0">{account.logo}</span>
@@ -632,7 +641,7 @@ export function QuickTransactionForm({
                                 <>
                                   {selectedTransferAccount.logo?.startsWith("/") ? (
                                     <div className="bg-white dark:bg-neutral-800 p-0.5 rounded border border-[var(--card-border)]/40 flex items-center justify-center w-6 h-4 shrink-0 shadow-sm">
-                                      <img src={selectedTransferAccount.logo} alt="" className="max-h-full max-w-full object-contain" />
+                                      <img src={resolveLogoUrl(selectedTransferAccount.logo)} alt="" width={20} height={20} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                     </div>
                                   ) : (
                                     <span className="text-sm leading-none shrink-0">{selectedTransferAccount.logo}</span>
@@ -657,7 +666,7 @@ export function QuickTransactionForm({
                                       <span className="flex items-center gap-2 truncate">
                                         {isImgLogo ? (
                                           <div className="bg-white p-0.5 rounded border border-neutral-200 dark:border-neutral-800 flex items-center justify-center w-6 h-4 shrink-0">
-                                            <img src={account.logo} alt="" className="max-h-full max-w-full object-contain" />
+                                            <img src={resolveLogoUrl(account.logo)} alt="" width={20} height={20} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
                                           </div>
                                         ) : (
                                           <span className="text-base leading-none shrink-0">{account.logo}</span>

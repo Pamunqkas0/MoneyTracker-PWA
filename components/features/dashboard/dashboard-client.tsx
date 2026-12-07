@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
   Search,
   ChevronLeft,
@@ -18,9 +19,20 @@ import { LeftColumnBento } from "@/components/features/dashboard/bento/left-colu
 import { MiddleColumnBento } from "@/components/features/dashboard/bento/middle-column-bento";
 import { RightColumnBento } from "@/components/features/dashboard/bento/right-column-bento";
 import { DeficitRecoveryCard } from "@/components/features/dashboard/bento/deficit-recovery-card";
-import { QuickSearchDialog } from "@/components/features/dashboard/widgets/quick-search-dialog";
-import { TransactionDialog } from "@/components/features/transactions/transaction-dialog";
-import { EditTransactionDialog } from "@/components/features/transactions/edit-transaction-dialog";
+const QuickSearchDialog = dynamic(
+  () =>
+    import("@/components/features/dashboard/widgets/quick-search-dialog").then(
+      (mod) => mod.QuickSearchDialog
+    ),
+  { ssr: false }
+);
+const EditTransactionDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/edit-transaction-dialog").then(
+      (mod) => mod.EditTransactionDialog
+    ),
+  { ssr: false }
+);
 import type {
   TransactionRow,
   BankAccountRow,
@@ -130,11 +142,11 @@ export function DashboardClient({
     // ── 1. Full Viewport Background Wrapper ──
     <div className="min-h-screen bg-[#F7F4EE] dark:bg-[#0b0f1a] text-[#18181B] dark:text-[#f1f5f9] px-3 pb-3 pt-0 sm:p-5 md:p-6 lg:p-8 flex justify-center items-start selection:bg-brand-orange/20">
       {/* ── 2. Main Card Canvas / Outer Shell ── */}
-      <motion.div
+      <m.div
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border border-black/[0.04] dark:border-slate-800 p-4 sm:p-6 md:p-8 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6"
+        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-4 sm:p-6 md:p-8 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6"
       >
         {/* ── 3. Top Navigation Bar (SavOr Pill Header) ── */}
         <DashboardHeader
@@ -221,12 +233,14 @@ export function DashboardClient({
         </div>
 
         {/* ── Quick Search Dialog Modal (⌘K) ── */}
-        <QuickSearchDialog
-          open={searchOpen}
-          onOpenChange={setSearchOpen}
-          transactions={transactions}
-          onSelectTransaction={(tx) => setEditTx(tx)}
-        />
+        {searchOpen && (
+          <QuickSearchDialog
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            transactions={transactions}
+            onSelectTransaction={(tx) => setEditTx(tx)}
+          />
+        )}
 
         {/* ── Edit Transaction Dialog ── */}
         {editTx && (
@@ -275,7 +289,7 @@ export function DashboardClient({
             />
           </div>
         </main>
-      </motion.div>
+      </m.div>
     </div>
   );
 }

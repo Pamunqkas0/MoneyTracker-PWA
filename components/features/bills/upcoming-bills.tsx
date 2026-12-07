@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { CalendarClock, Plus, PencilLine, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency, formatDate, daysUntil, cn } from "@/lib/utils";
 import type { UpcomingBillRow } from "@/lib/supabase/types";
-import { BillDialog } from "./bill-dialog";
+const BillDialog = dynamic(
+  () => import("./bill-dialog").then((mod) => mod.BillDialog),
+  { ssr: false }
+);
 import { deleteUpcomingBill } from "@/app/actions";
 import { useRouter } from "next/navigation";
 
@@ -157,14 +161,16 @@ export function UpcomingBills({ bills }: { bills: UpcomingBillRow[] }) {
         </CardContent>
       </Card>
 
-      <BillDialog
-        bill={editingBill}
-        open={dialogOpen}
-        onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) setEditingBill(null);
-        }}
-      />
+      {dialogOpen && (
+        <BillDialog
+          bill={editingBill}
+          open={dialogOpen}
+          onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) setEditingBill(null);
+          }}
+        />
+      )}
     </motion.div>
   );
 }
