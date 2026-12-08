@@ -57,6 +57,7 @@ const TransactionDialog = dynamic(
   { ssr: false }
 );
 import { AppTopHeader } from "@/components/layout/app-top-header";
+import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { AppPagination } from "@/components/ui/app-pagination";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
@@ -512,8 +513,15 @@ export function TransactionsClient({
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-xl md:max-w-2xl lg:max-w-7xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-4 sm:p-7 md:p-8 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
+        className="w-full max-w-xl md:max-w-2xl lg:max-w-7xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-4 pb-24 sm:p-7 sm:pb-24 md:p-8 md:pb-24 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
       >
+        <div className="hidden lg:block lg:col-span-12">
+          <DashboardHeader
+            username={username}
+            bankAccounts={bankAccounts}
+            availableCategories={availableCategories}
+          />
+        </div>
         
         {/* ══════════════════════════════════════════════════════════
             1. APP TOP HEADER (CONSISTENT REUSABLE COMPONENT)
@@ -780,7 +788,12 @@ export function TransactionsClient({
                   top: `${Math.max(24, sparklineData.peakPoint.y)}px`,
                 }}
               >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E85024]" />
+                  <span
+                    className={cn(
+                      "w-1.5 h-1.5 rounded-full",
+                      stats.net >= 0 ? "bg-emerald-500" : "bg-[#E85024]"
+                    )}
+                  />
                 <span>
                   {sparklineData.peakPoint.day} {MONTHS[currentMonth]?.label?.slice(0, 3)} · {sparklineData.peakPoint.val >= 0 ? "+" : "−"}{formatCurrency(Math.abs(sparklineData.peakPoint.val), true)}
                 </span>
@@ -794,9 +807,9 @@ export function TransactionsClient({
             >
               <defs>
                 <linearGradient id="stitchCoralGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#E85024" stopOpacity="0.16" />
-                  <stop offset="70%" stopColor="#E85024" stopOpacity="0.035" />
-                  <stop offset="100%" stopColor="#E85024" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor={stats.net >= 0 ? "#16A34A" : "#E85024"} stopOpacity="0.18" />
+                  <stop offset="70%" stopColor={stats.net >= 0 ? "#16A34A" : "#E85024"} stopOpacity="0.04" />
+                  <stop offset="100%" stopColor={stats.net >= 0 ? "#16A34A" : "#E85024"} stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -835,7 +848,7 @@ export function TransactionsClient({
                 <path
                   d={sparklineData.path}
                   fill="none"
-                  stroke="#E85024"
+                  stroke={stats.net >= 0 ? "#16A34A" : "#E85024"}
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -847,7 +860,7 @@ export function TransactionsClient({
                   cx={sparklineData.peakPoint.x}
                   cy={sparklineData.peakPoint.y}
                   r="4"
-                  fill="#E85024"
+                  fill={stats.net >= 0 ? "#16A34A" : "#E85024"}
                   stroke="#FFFFFF"
                   strokeWidth="2.5"
                   className="drop-shadow-xs"
@@ -856,13 +869,15 @@ export function TransactionsClient({
             </svg>
 
             {/* Sumbu X Labels */}
-            <div className="flex items-center justify-between text-[10px] font-medium text-stone-400 dark:text-slate-500 px-2 mt-1">
+            <div className="flex items-center justify-between text-[10px] font-medium text-stone-600 dark:text-slate-300 px-2 mt-1">
               {sparklineData.points.map((p, idx) => (
                 <span
                   key={idx}
                   className={cn(
                     p.isPeak && hasLiveTransactions && sparklineData.peakPoint.val > 0
-                      ? "text-[#E85024] font-semibold"
+                      ? stats.net >= 0
+                        ? "text-emerald-700 dark:text-emerald-400 font-semibold"
+                        : "text-[#E85024] font-semibold"
                       : ""
                   )}
                 >
@@ -961,7 +976,7 @@ export function TransactionsClient({
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-slate-500" />
               <input
                 type="text"
-                placeholder="Cari transaksi atau kategori..."
+                placeholder="Cari transaksi..."
                 value={search}
                 onChange={(e) => handleFilterChange(setSearch, e.target.value)}
                 className="w-full h-11 pl-11 pr-4 rounded-full bg-surface-muted/60 dark:bg-slate-800/80 border border-stone-200/60 dark:border-slate-700/60 text-xs sm:text-sm font-medium text-[#18181B] dark:text-slate-100 placeholder:text-stone-400 dark:placeholder:text-slate-500 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#E85024]/40 transition-all"
@@ -985,7 +1000,7 @@ export function TransactionsClient({
           </div>
 
           {/* Quick Filter Pills: Types & Dynamic Categories with Real Animated Emojis */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 -mx-1 px-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 -mx-1 px-1 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent_100%)]">
             {[
               { id: "all" as const, label: "Semua" },
               { id: "income" as const, label: "Masuk" },
@@ -1088,7 +1103,12 @@ export function TransactionsClient({
                 {/* Group Header Row */}
                 <div className="flex items-center justify-between text-xs px-1.5 py-0.5">
                   <div className="flex items-center gap-1.5 font-bold text-stone-700 dark:text-slate-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#E85024]" />
+                    <span
+                    className={cn(
+                      "w-1.5 h-1.5 rounded-full",
+                      stats.net >= 0 ? "bg-emerald-500" : "bg-[#E85024]"
+                    )}
+                  />
                     <span>{group.groupLabel}</span>
                   </div>
                   <span className={cn(
@@ -1121,14 +1141,14 @@ export function TransactionsClient({
                         )}
                       >
                         {/* Left: Checkbox + Category Animated Emoji Squircle + Info */}
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               toggleSelection(item.id);
                             }}
-                            className="text-stone-300 hover:text-[#E85024] cursor-pointer p-0.5 transition-colors shrink-0"
+                            className="text-stone-400 hover:text-[#E85024] cursor-pointer p-0.5 transition-colors shrink-0"
                             aria-label="Pilih transaksi"
                           >
                             {selectedIds.has(item.id) ? (
@@ -1150,7 +1170,7 @@ export function TransactionsClient({
                           {/* Info Teks */}
                           <div className="min-w-0 flex-1 pr-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100 truncate leading-tight">
+                              <h4 className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100 line-clamp-2 leading-snug">
                                 {item.name}
                               </h4>
                               {isTransfer && (
@@ -1159,7 +1179,7 @@ export function TransactionsClient({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-stone-400 dark:text-slate-400 font-medium truncate mt-0.5">
+                            <p className="text-[11px] text-stone-600 dark:text-slate-300 font-medium truncate mt-0.5">
                               {bankAccount?.name || "Dompet"} • {catMeta.name}
                               {item.notes ? ` • ${item.notes}` : ""}
                             </p>
@@ -1181,7 +1201,7 @@ export function TransactionsClient({
                             {isIncome ? "+" : isTransfer ? "⇄ " : "−"}
                             {formatCurrency(item.amount, false)}
                           </p>
-                          <p className="text-[10px] text-stone-400 dark:text-slate-500 font-medium mt-0.5">
+                          <p className="text-[10px] text-stone-600 dark:text-slate-300 font-medium mt-0.5">
                             {catMeta.name}
                           </p>
                         </div>

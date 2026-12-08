@@ -226,7 +226,7 @@ export function DashboardClient({
               <Search className="w-4 h-4 text-stone-400 group-hover:text-[#E85024] transition-colors shrink-0" />
               <span>Cari transaksi apa saja...</span>
             </div>
-            <span className="text-[10px] font-mono bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-black/[0.04] dark:border-slate-700 text-stone-400 shrink-0">
+            <span className="hidden sm:inline-block text-[10px] font-mono bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-black/[0.04] dark:border-slate-700 text-stone-500 dark:text-slate-400 shrink-0">
               ⌘K
             </span>
           </button>
@@ -266,7 +266,6 @@ export function DashboardClient({
               bankAccounts={bankAccounts}
               availableCategories={availableCategories}
             />
-            <DeficitRecoveryCard plan={deficitRecoveryPlan} />
           </div>
 
           {/* ═════════ KOLOM 2 (Tengah): Income, Outcome, Spend Rate & Tagihan Mendatang (lg:col-span-4) ═════════ */}
@@ -287,6 +286,11 @@ export function DashboardClient({
               budgetItems={budgetItems}
               stockHoldings={stockHoldings}
             />
+          </div>
+
+          {/* ═════════ BARIS BAWAH FULL-WIDTH: Deficit Recovery Plan ═════════ */}
+          <div className="lg:col-span-12">
+            <DeficitRecoveryCard plan={deficitRecoveryPlan} />
           </div>
         </main>
       </m.div>

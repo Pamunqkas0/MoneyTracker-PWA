@@ -19,6 +19,7 @@ import {
   Check,
   TrendingUp,
   X,
+  Coins,
 } from "lucide-react";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { TactileIconBadge, type TactileIconVariant } from "@/components/ui/tactile-icon-badge";
@@ -37,13 +38,14 @@ import {
 } from "@/components/ui/select";
 import { CATEGORY_META } from "@/lib/mock-data";
 import { AppTopHeader } from "@/components/layout/app-top-header";
+import { DashboardHeader } from "@/components/layout/dashboard-header";
 const GoalDialog = dynamic(
   () => import("@/components/features/budget/goal-dialog").then((mod) => mod.GoalDialog),
   { ssr: false }
 );
 import { cn, formatCurrency } from "@/lib/utils";
 import { upsertBudgetItem, updateSavingsGoal } from "@/app/actions";
-import type { BudgetItemRow, SavingsGoalRow } from "@/lib/supabase/types";
+import type { BankAccountRow, BudgetItemRow, SavingsGoalRow } from "@/lib/supabase/types";
 import type { Category } from "@/lib/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 
@@ -76,6 +78,7 @@ interface BudgetClientProps {
   username: string;
   initialBudgets: BudgetItemRow[];
   availableCategories: AvailableTransactionCategories;
+  bankAccounts?: BankAccountRow[];
   savingsGoals?: SavingsGoalRow[];
   currentMonth: number;
   currentYear: number;
@@ -94,6 +97,7 @@ export function BudgetClient({
   username,
   initialBudgets,
   availableCategories,
+  bankAccounts = [],
   savingsGoals: initialSavingsGoals = [],
   currentMonth: initialMonth,
   currentYear: initialYear,
@@ -288,8 +292,15 @@ export function BudgetClient({
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-6xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-5 sm:p-7 md:p-8 shadow-xs flex flex-col gap-6"
+        className="w-full max-w-6xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-5 pb-24 sm:p-7 sm:pb-24 md:p-8 md:pb-24 lg:pb-8 shadow-xs flex flex-col gap-6"
       >
+        <div className="hidden lg:block">
+          <DashboardHeader
+            username={username}
+            bankAccounts={bankAccounts}
+            availableCategories={availableCategories}
+          />
+        </div>
         {/* ── 1. TOP HEADER (Navigation & Profile) ── */}
         <AppTopHeader name={name} username={username} />
 
@@ -313,8 +324,8 @@ export function BudgetClient({
                   className={cn(
                     "flex-1 px-3 py-1.5 rounded-full transition-all cursor-pointer font-bold text-[11px] sm:flex-none sm:py-1 sm:text-xs",
                     selectedTimeframe === tab
-                      ? "bg-[#E85024] text-white shadow-xs"
-                      : "text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white"
+                      ? "bg-[#C93D14] text-white shadow-xs"
+                      : "text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white"
                   )}
                 >
                   {tab}
@@ -347,7 +358,7 @@ export function BudgetClient({
         <div className="relative z-10 mt-4 flex flex-col gap-3 border-t border-orange-900/10 pt-4 dark:border-white/10">
           {/* Goal Avatars Selector Row */}
           {savingsGoals.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent_100%)]">
               {savingsGoals.map((goal, idx) => {
                 const isActive = activeGoal?.id === goal.id;
                 const iconVariant = (["lime", "peach", "yellow", "blue", "cyan"] as const)[idx % GOAL_CARD_THEMES.length] satisfies TactileIconVariant;
@@ -419,7 +430,7 @@ export function BudgetClient({
                   ? "h-8 sm:h-9"
                   : "h-6 sm:h-7";
 
-                let barColorClass = "bg-stone-200/60 dark:bg-slate-800/80"; // Unfilled state
+                let barColorClass = "bg-stone-900/15 dark:bg-slate-700/80"; // Unfilled state
 
                 if (isFilled) {
                   if (currentGoalPct >= 100) {
@@ -442,7 +453,7 @@ export function BudgetClient({
                       barColorClass,
                       heightClass,
                       isCurrentCursor && "scale-y-110 brightness-125",
-                      !isFilled && "opacity-40 hover:opacity-75"
+                      !isFilled && "opacity-75 hover:opacity-100"
                     )}
                     style={{
                       transitionDelay: `${i * 6}ms`,
@@ -453,7 +464,7 @@ export function BudgetClient({
             </div>
 
             {/* Indicator legend / percentage status */}
-            <div className="flex items-center justify-between text-[10px] font-bold text-stone-400 dark:text-slate-500 px-1 pt-1.5 tabular-nums">
+            <div className="flex items-center justify-between text-[10px] font-bold text-stone-600 dark:text-slate-300 px-1 pt-1.5 tabular-nums">
               <span>0%</span>
               <span className="text-stone-700 dark:text-slate-300 font-extrabold flex items-center gap-1">
                 {activeGoal ? (
@@ -517,7 +528,7 @@ export function BudgetClient({
                   className="bg-white dark:bg-slate-800 rounded-2xl p-2.5 sm:p-3.5 border border-stone-200/70 dark:border-slate-700 shadow-xs flex flex-col items-center justify-center gap-1 hover:scale-105 hover:border-amber-400 hover:shadow-md active:scale-95 transition-all cursor-pointer group disabled:opacity-50"
                 >
                   <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-200 flex items-center justify-center shadow-xs border border-amber-300 group-hover:rotate-12 transition-transform">
-                    <span className="text-xs font-black text-amber-900 leading-none">🪙</span>
+                    <Coins className="w-3.5 h-3.5 text-amber-900 stroke-[2.2]" />
                   </div>
                   <span className="whitespace-nowrap text-[10px] font-bold text-stone-800 dark:text-slate-200 tabular-nums sm:text-xs">
                     {chip.label}
@@ -578,7 +589,7 @@ export function BudgetClient({
             <button
               type="button"
               onClick={openAddGoalDialog}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#E85024] hover:bg-[#d44319] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#C93D14] hover:bg-[#B2330E] text-white text-xs font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Target</span>
@@ -689,7 +700,7 @@ export function BudgetClient({
                 value={String(currentMonth)}
                 onValueChange={(val) => handlePeriodChange(Number(val), currentYear)}
               >
-                <SelectTrigger className="w-26 rounded-2xl bg-surface-muted/60 dark:bg-slate-800 border-stone-200 dark:border-slate-700 text-xs font-bold h-8 sm:h-9 text-[#18181B] dark:text-slate-200">
+                <SelectTrigger className="w-34 sm:w-36 rounded-2xl bg-surface-muted/60 dark:bg-slate-800 border-stone-200 dark:border-slate-700 text-xs font-bold h-8 sm:h-9 text-[#18181B] dark:text-slate-200">
                   <Calendar className="h-3 w-3 mr-1 text-stone-400 dark:text-slate-400" />
                   <SelectValue placeholder="Bulan" />
                 </SelectTrigger>
@@ -729,7 +740,7 @@ export function BudgetClient({
           </div>
 
           {/* Budget Items List */}
-          <div className="space-y-2.5">
+          <div className={cn(initialBudgets.length === 0 ? "block" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5")}>
             {initialBudgets.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 rounded-3xl bg-surface-muted/30 dark:bg-slate-800/40 border border-stone-200/50 dark:border-slate-700/60 text-center px-4">
                 <Target className="h-8 w-8 text-stone-300 dark:text-slate-600 mb-2" />
@@ -739,7 +750,7 @@ export function BudgetClient({
                 </p>
                 <Button
                   onClick={handleOpenAddBudget}
-                  className="mt-3 h-8 rounded-full bg-[#E85024] hover:bg-[#d44319] text-white text-xs font-bold"
+                  className="mt-3 h-8 rounded-full bg-[#C93D14] hover:bg-[#B2330E] text-white text-xs font-bold"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   Atur Limit
@@ -792,9 +803,9 @@ export function BudgetClient({
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="whitespace-nowrap text-[11px] font-bold tabular-nums text-stone-700 dark:text-slate-200 sm:text-xs">
-                        {formatCurrency(item.spent, true)} <span className="font-medium text-stone-400">dari</span> {formatCurrency(item.limit, true)}
+                        {formatCurrency(item.spent, true)} <span className="font-medium text-stone-600 dark:text-slate-300">dari</span> {formatCurrency(item.limit, true)}
                       </span>
-                      <span className={cn("shrink-0 text-[10px] font-bold tabular-nums", isOver ? "text-rose-600 dark:text-rose-300" : pct >= 80 ? "text-amber-600 dark:text-amber-300" : "text-stone-500 dark:text-slate-400")}>
+                      <span className={cn("shrink-0 text-[10px] font-bold tabular-nums", isOver ? "text-rose-600 dark:text-rose-300" : pct >= 80 ? "text-amber-700 dark:text-amber-300" : "text-stone-600 dark:text-slate-300")}>
                         {pct}%
                       </span>
                     </div>

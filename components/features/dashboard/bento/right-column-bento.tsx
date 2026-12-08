@@ -157,27 +157,26 @@ export function RightColumnBento({
             {/* Bento Card Portofolio Stockbit Total */}
             <div className="p-3.5 sm:p-4 rounded-2xl bg-surface-muted/40 dark:bg-slate-900/60 border border-black/[0.02] dark:border-slate-700/40 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold text-stone-400 dark:text-slate-500 uppercase tracking-tight block">
+                <span className="text-[10px] font-bold text-stone-600 dark:text-slate-400 uppercase tracking-tight block">
                   Nilai Portofolio Stockbit
                 </span>
                 <span className="text-lg sm:text-xl font-black text-stone-900 dark:text-slate-100 tabular-nums">
                   {formatCurrency(totalStockValue)}
                 </span>
-                <div className="flex items-center gap-1 text-[11px] font-bold mt-0.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold mt-0.5">
                   <span
                     className={cn(
-                      "flex items-center gap-0.5 tabular-nums",
+                      "inline-flex items-center gap-0.5 tabular-nums whitespace-nowrap",
                       totalUnrealizedPL >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-rose-700 dark:text-rose-400"
                     )}
                   >
                     {totalUnrealizedPL >= 0 ? "+" : ""}
                     {formatCurrency(totalUnrealizedPL, true)} ({totalUnrealizedPLPct >= 0 ? "+" : ""}
                     {totalUnrealizedPLPct.toFixed(1)}%)
                   </span>
-                  <span className="text-stone-300 dark:text-slate-600">&bull;</span>
-                  <span className="text-stone-500 dark:text-slate-400 font-medium">
+                  <span className="text-stone-600 dark:text-slate-300 font-medium whitespace-nowrap">
                     Modal: {formatCurrency(totalStockInvestment, true)}
                   </span>
                 </div>
@@ -193,9 +192,9 @@ export function RightColumnBento({
               </button>
             </div>
 
-            {/* List Saham yang dimiliki (Scrollable horizontal chips / mini cards) */}
+            {/* List Saham yang dimiliki */}
             {stockHoldings.length > 0 ? (
-              <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
+              <div className="grid grid-cols-1 gap-2">
                 {stockHoldings.map((holding) => {
                   const isSelected = selectedStock === `IDX:${holding.symbol}`;
                   const sharesInLot = Math.round(holding.shares_count / 100);
@@ -211,7 +210,7 @@ export function RightColumnBento({
                       key={holding.id}
                       onClick={() => setSelectedStock(`IDX:${holding.symbol}`)}
                       className={cn(
-                        "flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border transition-all cursor-pointer select-none shrink-0 min-w-[170px]",
+                        "flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border transition-all cursor-pointer select-none min-w-0",
                         isSelected
                           ? "bg-white dark:bg-slate-800 border-[#E85024] shadow-xs ring-1 ring-[#E85024]"
                           : "bg-surface-muted/30 dark:bg-slate-900/40 border-black/[0.03] dark:border-slate-700/60 hover:bg-white/80 dark:hover:bg-slate-800"
@@ -374,7 +373,7 @@ export function RightColumnBento({
         <div className="flex justify-end">
           <Link
             href="/dashboard/budget"
-            className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#5CB85C] hover:bg-[#4ea04e] text-white font-black text-[10px] sm:text-xs flex items-center gap-0.5 sm:gap-1 shadow-xs tracking-tight transition-colors"
+            className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full bg-[#15803D] hover:bg-[#166534] text-white font-black text-[10px] sm:text-xs flex items-center gap-0.5 sm:gap-1 shadow-xs tracking-tight transition-colors whitespace-nowrap"
             title="Sisa Anggaran (Klik untuk ke Budget)"
           >
             <ArrowUpRightIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[3]" />

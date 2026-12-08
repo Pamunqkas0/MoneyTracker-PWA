@@ -137,7 +137,7 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
               <p className="text-xs font-medium">Belum ada kategori kustom tambahan</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-2 max-h-[260px] overflow-y-auto pr-1 custom-scrollbar">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {userCategories.map((category) => (
                 <div
                   key={category.id}
@@ -156,7 +156,7 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
                           "text-[9px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 uppercase tracking-wider",
                           category.type === "income"
                             ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
-                            : "bg-[#FDD5C1] dark:bg-rose-950/60 text-rose-800 dark:text-rose-300"
+                            : "bg-[#FDD5C1] dark:bg-rose-950/60 text-rose-950 dark:text-rose-200"
                         )}
                       >
                         {category.type === "income" ? "Pemasukan" : "Pengeluaran"}

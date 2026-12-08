@@ -36,13 +36,13 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: "stats",
-    label: "Stats",
+    label: "Transaksi",
     href: "/dashboard/transactions",
     icon: BarChart3,
   },
   {
     id: "profile",
-    label: "More",
+    label: "Profil",
     href: "/dashboard/profile",
     icon: LayoutGrid,
   },
@@ -91,6 +91,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
                 key={item.id}
                 href={item.href}
                 prefetch={true}
+                aria-label={item.label}
                 onClick={() => {
                   setOptimisticPathname(item.href);
                   if (!isActive) triggerHaptic("light");
@@ -98,7 +99,7 @@ export function BottomNav({ onAddClick }: BottomNavProps) {
                 onTouchStart={() => router.prefetch(item.href)}
                 onMouseEnter={() => router.prefetch(item.href)}
                 className={cn(
-                  "relative flex items-center justify-center rounded-full transition-all duration-300 select-none group",
+                  "relative flex items-center justify-center rounded-full transition-all duration-300 select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85024]",
                   isActive
                     ? "px-4 sm:px-5 py-2.5 sm:py-3"
                     : "w-11 h-11 sm:w-12 sm:h-12 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"

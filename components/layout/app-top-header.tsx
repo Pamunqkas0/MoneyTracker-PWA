@@ -21,7 +21,7 @@ export function AppTopHeader({
   name,
   username,
   leftHref = "/dashboard",
-  leftIcon = "menu",
+  leftIcon = "back",
   leftAriaLabel = "Kembali ke Dashboard",
   rightHref = "/dashboard/profile",
   rightAriaLabel = "Profil Pengguna",
@@ -46,7 +46,7 @@ export function AppTopHeader({
         <h1 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100 leading-tight truncate">
           Hello, {name}
         </h1>
-        <span className="text-xs text-stone-400 dark:text-slate-400 font-medium leading-tight truncate mt-0.5">
+        <span className="text-xs text-stone-600 dark:text-slate-300 font-medium leading-tight truncate mt-0.5">
           {username.startsWith("@") ? username : `@${username}`}
         </span>
       </div>

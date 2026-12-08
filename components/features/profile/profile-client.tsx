@@ -29,7 +29,9 @@ import { CategorySettingsCard } from "@/components/features/profile/cards/catego
 import { ThemeSettingsCard } from "@/components/features/profile/cards/theme-settings-card";
 import { AppLockSettingsCard } from "@/components/features/profile/cards/app-lock-settings-card";
 import { TelegramSettingsCard } from "@/components/features/profile/cards/telegram-settings-card";
-import type { CategoryRow } from "@/lib/supabase/types";
+import { DashboardHeader } from "@/components/layout/dashboard-header";
+import type { BankAccountRow, CategoryRow } from "@/lib/supabase/types";
+import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 
 interface ProfileClientProps {
   stats: {
@@ -42,9 +44,17 @@ interface ProfileClientProps {
     email: string;
   };
   categories: CategoryRow[];
+  bankAccounts?: BankAccountRow[];
+  availableCategories?: AvailableTransactionCategories;
 }
 
-export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
+export function ProfileClient({
+  stats,
+  user,
+  categories,
+  bankAccounts = [],
+  availableCategories = { income: [], expense: [], bySlug: {} },
+}: ProfileClientProps) {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
   );
@@ -112,25 +122,33 @@ export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white dark:bg-[#111827] border border-black/[0.04] dark:border-slate-800 p-4 sm:p-6 md:p-8 lg:p-10 shadow-xs flex flex-col gap-6 transition-colors"
+        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white dark:bg-[#111827] border border-black/[0.04] dark:border-slate-800 p-4 pb-24 sm:p-6 sm:pb-24 md:p-8 md:pb-24 lg:p-10 shadow-xs flex flex-col gap-6 transition-colors"
       >
+        <div className="hidden lg:block">
+          <DashboardHeader
+            username={user.name}
+            bankAccounts={bankAccounts}
+            availableCategories={availableCategories}
+          />
+        </div>
         {/* ════════════════════════════════════════════════════════════════
             1. TOP HEADER BAR (Back | Title & Subtitle | Sign Out)
         ════════════════════════════════════════════════════════════════ */}
-        <div className="flex items-center justify-between gap-3 pb-2 border-b border-black/[0.04] dark:border-slate-800">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start sm:items-center justify-between gap-3 pb-2 border-b border-black/[0.04] dark:border-slate-800">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
             <Link
               href="/dashboard"
-              className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-black/[0.04] dark:border-slate-700 shadow-xs flex items-center justify-center text-stone-700 dark:text-slate-200 hover:bg-stone-50 dark:hover:bg-slate-700 transition-all active:scale-95 cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-black/[0.04] dark:border-slate-700 shadow-xs flex items-center justify-center text-stone-700 dark:text-slate-200 hover:bg-stone-50 dark:hover:bg-slate-700 transition-all active:scale-95 cursor-pointer shrink-0 lg:hidden"
               title="Kembali ke Dashboard"
+              aria-label="Kembali ke Dashboard"
             >
               <ArrowLeft className="h-4 w-4 stroke-[2.2]" />
             </Link>
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-[#18181B] dark:text-slate-100 truncate">
+              <h1 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-tight text-[#18181B] dark:text-slate-100 leading-snug">
                 Pengaturan & Profil
               </h1>
-              <p className="text-xs sm:text-sm text-stone-500 dark:text-slate-400 font-medium truncate mt-0.5">
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-slate-300 font-medium mt-0.5 leading-relaxed">
                 Kelola keamanan, preferensi sistem, dan kustomisasi akun Anda
               </p>
             </div>
@@ -222,13 +240,13 @@ export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
                 <span className="text-xs font-semibold text-stone-700 dark:text-slate-300">Status Supabase</span>
                 <span
                   className={cn(
-                    "text-[10px] uppercase font-bold px-2.5 py-1 rounded-full",
-                    dbStatus === "checking" && "bg-stone-200 dark:bg-slate-700 text-stone-600 dark:text-slate-300",
-                    dbStatus === "connected" && "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300",
-                    dbStatus === "failed" && "bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300"
+                    "text-[10px] uppercase font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0",
+                    dbStatus === "checking" && "bg-stone-200 dark:bg-slate-700 text-stone-700 dark:text-slate-200",
+                    dbStatus === "connected" && "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200",
+                    dbStatus === "failed" && "bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
                   )}
                 >
-                  {dbStatus === "checking" ? "Mengecek..." : dbStatus === "connected" ? "Terhubung" : "Gagal"}
+                  {dbStatus === "checking" ? "Cek..." : dbStatus === "connected" ? "Terhubung" : "Gagal"}
                 </span>
               </div>
 
@@ -358,6 +376,7 @@ export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
                 </div>
               </div>
             </div>
+            <ThemeSettingsCard />
           </div>
 
           {/* ────── SISI KANAN (lg:col-span-8): Feature & Security Cards ────── */}
@@ -367,7 +386,6 @@ export function ProfileClient({ stats, user, categories }: ProfileClientProps) {
             <AppLockSettingsCard />
             <TelegramSettingsCard />
             <CategorySettingsCard categories={categories} />
-            <ThemeSettingsCard />
           </div>
         </div>
       </m.div>

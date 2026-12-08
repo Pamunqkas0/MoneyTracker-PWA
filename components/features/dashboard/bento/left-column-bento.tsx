@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { m, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence, useMotionValue, useTransform } from "framer-motion";
 import {
   ArrowUpRight,
   Plus,
@@ -318,6 +318,295 @@ function getBankCardTheme(name: string = "", bankName: string = "") {
   };
 }
 
+interface DeckCardProps {
+  item: {
+    id: string;
+    name: string;
+    bankName: string;
+    balanceDisplay: string;
+    rawBalance: number;
+    currencySymbol: string;
+    accountNumber: string;
+    fullAccountNumber: string;
+    expiry: string;
+    flag: React.ReactNode;
+  };
+  offset: number;
+  theme: ReturnType<typeof getBankCardTheme>;
+  canDrag: boolean;
+  isFlipped: boolean;
+  copied: boolean;
+  exitDirection: 1 | -1;
+  onStep: (delta: 1 | -1) => void;
+  onSelect: (id: string) => void;
+  onFlip: () => void;
+  onEdit: (id: string) => void;
+  onCopy: (e: React.MouseEvent, num: string) => void;
+}
+
+function DeckCard({
+  item,
+  offset,
+  theme,
+  canDrag,
+  isFlipped,
+  copied,
+  exitDirection,
+  onStep,
+  onSelect,
+  onFlip,
+  onEdit,
+  onCopy,
+}: DeckCardProps) {
+  const isFront = offset === 0;
+  const dragX = useMotionValue(0);
+  const dragRotate = useTransform(dragX, [-160, 0, 160], [-8, 0, 8]);
+
+  useEffect(() => {
+    dragX.set(0);
+  }, [isFront, isFlipped, dragX]);
+
+  const zIndex = offset === 0 ? 30 : offset === 1 ? 20 : offset === 2 ? 10 : 5;
+  const targetScale = offset === 0 ? 1 : offset === 1 ? 0.95 : offset === 2 ? 0.9 : 0.85;
+  const targetY = offset === 0 ? 0 : offset === 1 ? 12 : offset === 2 ? 24 : 30;
+  const targetOpacity = offset === 0 ? 1 : offset === 1 ? 0.92 : offset === 2 ? 0.78 : 0;
+  const frontFlipped = isFront && isFlipped;
+
+  return (
+    <m.div
+      custom={exitDirection}
+      style={{
+        zIndex,
+        x: isFront ? dragX : 0,
+        rotateZ: isFront ? dragRotate : 0,
+      }}
+      initial={{
+        scale: 0.9,
+        y: 24,
+        opacity: 0,
+        x: 0,
+        rotateZ: 0,
+      }}
+      animate={{
+        scale: targetScale,
+        y: targetY,
+        opacity: targetOpacity,
+        x: 0,
+        rotateZ: 0,
+      }}
+      exit={{
+        x: exitDirection * 240,
+        rotateZ: exitDirection * 8,
+        opacity: 0,
+        scale: 0.92,
+        transition: { duration: 0.22, ease: "easeOut" },
+      }}
+      transition={{
+        type: "spring",
+        stiffness: 320,
+        damping: 28,
+        mass: 0.8,
+      }}
+      drag={isFront && canDrag && !isFlipped ? "x" : false}
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.45}
+      dragMomentum={false}
+      onDragEnd={(_, info) => {
+        if (!isFront) return;
+        if (Math.abs(info.offset.x) > 60 || Math.abs(info.velocity.x) > 300) {
+          onStep(info.offset.x < 0 || info.velocity.x < -300 ? 1 : -1);
+        } else {
+          dragX.set(0);
+        }
+      }}
+      onClick={() => {
+        if (isFront) {
+          onFlip();
+        } else {
+          onSelect(item.id);
+        }
+      }}
+      title={
+        isFront
+          ? "Geser untuk ganti kartu atau klik untuk Flip 3D"
+          : `Pilih rekening ${item.name}`
+      }
+      className={cn(
+        "absolute inset-x-0 top-0 h-[195px] sm:h-[205px] [perspective:1000px] [-webkit-perspective:1000px]",
+        isFront ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+        offset >= 3 && "pointer-events-none"
+      )}
+    >
+      <m.div
+        animate={{ rotateY: frontFlipped ? 180 : 0 }}
+        transition={{ type: "spring", stiffness: 280, damping: 24 }}
+        style={{
+          transformStyle: "preserve-3d",
+          WebkitTransformStyle: "preserve-3d",
+        }}
+        className="w-full h-full relative rounded-[28px] sm:rounded-3xl shadow-md transition-shadow hover:shadow-lg"
+      >
+        {/* ── SISI DEPAN (FRONT SIDE) ── */}
+        <div
+          style={{
+            backfaceVisibility: "hidden",
+            WebkitBackfaceVisibility: "hidden",
+            transform: "rotateY(0deg)",
+            WebkitTransform: "rotateY(0deg)",
+          }}
+          className={cn(
+            "absolute inset-0 w-full h-full rounded-[28px] sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between overflow-hidden border border-black/[0.06]",
+            theme.bgStyle,
+            theme.textColor,
+            frontFlipped ? "pointer-events-none opacity-0" : "opacity-100"
+          )}
+        >
+          <div className="absolute right-0 bottom-0 pointer-events-none opacity-40 translate-x-3 translate-y-3">
+            {theme.patternSvg}
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {item.flag}
+              <span className={cn("text-xs font-bold tracking-wider truncate", theme.subTextColor)}>
+                {item.name}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isFront && (
+                <>
+                  <button
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(item.id);
+                    }}
+                    className="text-[10px] font-semibold opacity-85 hover:opacity-100 flex items-center gap-1 bg-black/15 dark:bg-white/15 hover:bg-black/25 dark:hover:bg-white/25 px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
+                    title="Edit Rekening"
+                  >
+                    <PencilLine className="w-2.5 h-2.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onFlip();
+                    }}
+                    className="text-[10px] font-semibold opacity-80 hover:opacity-100 flex items-center gap-1 bg-black/10 dark:bg-white/10 hover:bg-black/20 px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
+                    title="Balik Kartu"
+                  >
+                    <RotateCw className="w-2.5 h-2.5" /> Flip
+                  </button>
+                </>
+              )}
+              {theme.emblem}
+            </div>
+          </div>
+
+          <div className="relative z-10 my-3 sm:my-3.5">
+            <span className="text-2xl sm:text-3xl xl:text-4xl font-black tracking-tight tabular-nums block leading-tight">
+              {item.currencySymbol === "Rp"
+                ? formatCurrency(item.rawBalance)
+                : `${item.currencySymbol}${item.balanceDisplay}`}
+            </span>
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between gap-2 pt-1">
+            <div className={cn("flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold", theme.subTextColor)}>
+              <span className="text-lg leading-none">•</span>
+              <span>{item.accountNumber}</span>
+            </div>
+            <span className={cn("px-3 py-1 rounded-full text-[11px] font-bold font-mono tracking-wider border shadow-2xs", theme.badgeBg)}>
+              {item.expiry}
+            </span>
+          </div>
+        </div>
+
+        {/* ── SISI BELAKANG (BACK SIDE PREVIEW) ── */}
+        <div
+          style={{
+            backfaceVisibility: "hidden",
+            WebkitBackfaceVisibility: "hidden",
+            transform: "rotateY(180deg)",
+            WebkitTransform: "rotateY(180deg)",
+          }}
+          className={cn(
+            "absolute inset-0 w-full h-full rounded-[28px] sm:rounded-3xl flex flex-col justify-between overflow-hidden border border-black/[0.06] shadow-inner",
+            theme.bgStyle,
+            theme.textColor,
+            !frontFlipped ? "pointer-events-none opacity-0" : "opacity-100"
+          )}
+        >
+          <div className="w-full h-9 bg-[#111827]/90 dark:bg-black/90 mt-4 shadow-xs flex items-center px-4">
+            <div className="h-1.5 w-16 bg-white/20 rounded-full" />
+          </div>
+
+          <div className="px-5 py-1.5 flex items-center justify-between gap-3">
+            <div className="flex-1 bg-white/90 text-stone-900 font-mono text-[11px] font-bold italic px-3 py-1.5 leading-normal rounded-md flex items-center justify-between shadow-2xs">
+              <span className="truncate max-w-[130px] sm:max-w-[170px]">{item.bankName}</span>
+              <span className="text-[9px] text-stone-500 font-normal">CVV</span>
+            </div>
+            <div className="bg-white/95 text-stone-950 font-mono font-black text-xs px-2.5 py-1.5 rounded-md shadow-2xs">
+              892
+            </div>
+          </div>
+
+          <div className="px-5 pb-4 flex items-end justify-between gap-2">
+            <div className="flex flex-col min-w-0">
+              <span className={cn("text-[9px] uppercase font-bold tracking-wider", theme.subTextColor)}>
+                Nomor Rekening
+              </span>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-sm sm:text-base font-mono font-black tracking-wider truncate">
+                  {item.fullAccountNumber}
+                </span>
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => onCopy(e, item.fullAccountNumber)}
+                  className="p-1 rounded-md bg-white/20 hover:bg-white/30 text-white transition-all cursor-pointer active:scale-90 shrink-0"
+                  title="Salin Nomor Rekening"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(item.id);
+                }}
+                className="text-[10px] font-semibold opacity-85 hover:opacity-100 flex items-center gap-1 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-full backdrop-blur-xs transition-all cursor-pointer text-white whitespace-nowrap"
+                title="Edit Rekening"
+              >
+                <PencilLine className="w-2.5 h-2.5" /> Edit
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFlip();
+                }}
+                className="text-[10px] font-semibold opacity-80 hover:opacity-100 flex items-center gap-1 bg-black/15 dark:bg-white/15 px-2.5 py-1 rounded-full backdrop-blur-xs cursor-pointer whitespace-nowrap"
+              >
+                <RotateCw className="w-2.5 h-2.5" /> Flip back
+              </button>
+            </div>
+          </div>
+        </div>
+      </m.div>
+    </m.div>
+  );
+}
+
 export function LeftColumnBento({
   summary,
   bankAccounts,
@@ -443,8 +732,15 @@ export function LeftColumnBento({
   const [selectedId, setSelectedId] = useState<string>(() => unifiedAccounts[0]?.id || "curr-usd");
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [exitDirection, setExitDirection] = useState<1 | -1>(-1);
+  const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lastWheelAtRef = useRef<number>(0);
 
-  const activeAccount = unifiedAccounts.find((item) => item.id === selectedId) || unifiedAccounts[0];
+  const activeIndex = Math.max(
+    0,
+    unifiedAccounts.findIndex((item) => item.id === selectedId)
+  );
+  const activeAccount = unifiedAccounts[activeIndex] || unifiedAccounts[0];
   const [dialogOpen, setDialogOpen] = useState(false);
   const [addAccountOpen, setAddAccountOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<BankAccountRow | null>(null);
@@ -453,15 +749,57 @@ export function LeftColumnBento({
 
   const router = useRouter();
 
-  // Active theme calculation
-  const cardTheme = useMemo(() => {
-    return getBankCardTheme(activeAccount.name, activeAccount.bankName);
-  }, [activeAccount]);
+  // Keep active top switcher pill centered in view
+  useEffect(() => {
+    const activePill = pillRefs.current[selectedId];
+    if (activePill) {
+      activePill.scrollIntoView({
+        inline: "center",
+        block: "nearest",
+        behavior: "smooth",
+      });
+    }
+  }, [selectedId]);
+
+  const visibleDeck = useMemo(() => {
+    const count = Math.min(4, unifiedAccounts.length);
+    return Array.from({ length: count }, (_, offset) => {
+      const idx = (activeIndex + offset) % unifiedAccounts.length;
+      const item = unifiedAccounts[idx];
+      return {
+        item,
+        offset,
+        theme: getBankCardTheme(item.name, item.bankName),
+      };
+    });
+  }, [unifiedAccounts, activeIndex]);
 
   const handleSelectAccount = (id: string) => {
+    const targetIdx = unifiedAccounts.findIndex((item) => item.id === id);
+    if (targetIdx !== -1 && targetIdx !== activeIndex) {
+      setExitDirection(targetIdx > activeIndex ? -1 : 1);
+    }
     triggerHaptic("selection");
     setSelectedId(id);
     setIsFlipped(false);
+  };
+
+  const stepAccount = (delta: 1 | -1) => {
+    if (unifiedAccounts.length <= 1) return;
+    setExitDirection(delta === 1 ? -1 : 1);
+    const nextIdx = (activeIndex + delta + unifiedAccounts.length) % unifiedAccounts.length;
+    triggerHaptic("selection");
+    setSelectedId(unifiedAccounts[nextIdx].id);
+    setIsFlipped(false);
+  };
+
+  const handleDeckWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (unifiedAccounts.length <= 1 || isFlipped) return;
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+    const now = Date.now();
+    if (now - lastWheelAtRef.current < 320) return;
+    lastWheelAtRef.current = now;
+    stepAccount(e.deltaX > 0 ? 1 : -1);
   };
 
   const handleFlipCard = () => {
@@ -521,6 +859,9 @@ export function LeftColumnBento({
           return (
             <button
               key={item.id}
+              ref={(el) => {
+                pillRefs.current[item.id] = el;
+              }}
               type="button"
               onClick={() => handleSelectAccount(item.id)}
               className={cn(
@@ -565,163 +906,30 @@ export function LeftColumnBento({
         </button>
       </div>
 
-      {/* ═════════ 2. DYNAMIC HERO BALANCE CARD (3D Interactive Flip Animation) ═════════ */}
+      {/* ═════════ 2. DYNAMIC HERO BALANCE CARD (3D Stacked Deck + 3D Flip) ═════════ */}
       <div
-        className="w-full [perspective:1000px] [-webkit-perspective:1000px] cursor-pointer select-none"
-        onClick={handleFlipCard}
-        title="Klik untuk membalik kartu (3D Flip)"
+        onWheel={handleDeckWheel}
+        className="relative w-full h-[225px] sm:h-[235px] mt-1 select-none touch-pan-y"
       >
-        <m.div
-          animate={{ rotateY: isFlipped ? 180 : 0 }}
-          transition={{ type: "spring", stiffness: 280, damping: 24 }}
-          style={{
-            transformStyle: "preserve-3d",
-            WebkitTransformStyle: "preserve-3d",
-          }}
-          className="w-full relative min-h-[195px] sm:min-h-[205px] rounded-[28px] sm:rounded-3xl shadow-sm transition-shadow hover:shadow-md"
-        >
-          {/* ── SISI DEPAN (FRONT SIDE) ── */}
-          <div
-            style={{
-              backfaceVisibility: "hidden",
-              WebkitBackfaceVisibility: "hidden",
-              transform: "rotateY(0deg)",
-              WebkitTransform: "rotateY(0deg)",
-            }}
-            className={cn(
-              "absolute inset-0 w-full h-full rounded-[28px] sm:rounded-3xl p-5 sm:p-6 flex flex-col justify-between overflow-hidden border border-black/[0.04]",
-              cardTheme.bgStyle,
-              cardTheme.textColor,
-              isFlipped ? "pointer-events-none opacity-0" : "opacity-100"
-            )}
-          >
-            {/* Decorative Bank Specific Pattern / Watermark di sudut kanan bawah */}
-            <div className="absolute right-0 bottom-0 pointer-events-none opacity-40 translate-x-3 translate-y-3">
-              {cardTheme.patternSvg}
-            </div>
-
-            {/* Baris Atas: Logo Bank/Bendera + Label "Balance" vs Watermark Emblem Kanan Atas */}
-            <div className="relative z-10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {activeAccount.flag}
-                <span className={cn("text-xs font-bold tracking-wider", cardTheme.subTextColor)}>
-                  {activeAccount.name} Balance
-                </span>
-              </div>
-
-              {/* Emblem, Edit & Flip Hint */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenEditAccount();
-                  }}
-                  className="text-[10px] font-semibold opacity-85 hover:opacity-100 flex items-center gap-1 bg-black/15 dark:bg-white/15 hover:bg-black/25 dark:hover:bg-white/25 px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer"
-                  title="Edit Rekening"
-                >
-                  <PencilLine className="w-2.5 h-2.5" /> Edit
-                </button>
-                <span className="text-[10px] font-semibold opacity-75 flex items-center gap-1 bg-black/10 dark:bg-white/10 px-2 py-0.5 rounded-full backdrop-blur-xs">
-                  <RotateCw className="w-2.5 h-2.5" /> Flip
-                </span>
-                {cardTheme.emblem}
-              </div>
-            </div>
-
-            {/* Nominal Saldo: Besar dan Tebal */}
-            <div className="relative z-10 my-3 sm:my-3.5">
-              <span className="text-3xl sm:text-4xl font-black tracking-tight tabular-nums block leading-tight">
-                {activeAccount.currencySymbol === "Rp"
-                  ? formatCurrency(activeAccount.rawBalance)
-                  : `${activeAccount.currencySymbol}${activeAccount.balanceDisplay}`}
-              </span>
-            </div>
-
-            {/* Baris Bawah: Masked Account Number & Expiry Badge */}
-            <div className="relative z-10 flex items-center justify-between gap-2 pt-1">
-              <div className={cn("flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold", cardTheme.subTextColor)}>
-                <span className="text-lg leading-none">•</span>
-                <span>{activeAccount.accountNumber}</span>
-              </div>
-              <span className={cn("px-3 py-1 rounded-full text-[11px] font-bold font-mono tracking-wider border shadow-2xs", cardTheme.badgeBg)}>
-                {activeAccount.expiry}
-              </span>
-            </div>
-          </div>
-
-          {/* ── SISI BELAKANG (BACK SIDE PREVIEW) ── */}
-          <div
-            style={{
-              backfaceVisibility: "hidden",
-              WebkitBackfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
-              WebkitTransform: "rotateY(180deg)",
-            }}
-            className={cn(
-              "absolute inset-0 w-full h-full rounded-[28px] sm:rounded-3xl flex flex-col justify-between overflow-hidden border border-black/[0.06] shadow-inner",
-              cardTheme.bgStyle,
-              cardTheme.textColor,
-              !isFlipped ? "pointer-events-none opacity-0" : "opacity-100"
-            )}
-          >
-            {/* 1. Magnetic Stripe */}
-            <div className="w-full h-9 bg-[#111827]/90 dark:bg-black/90 mt-4 shadow-xs flex items-center px-4">
-              <div className="h-1.5 w-16 bg-white/20 rounded-full" />
-            </div>
-
-            {/* 2. Signature & Security Code Box */}
-            <div className="px-5 py-1.5 flex items-center justify-between gap-3">
-              <div className="flex-1 bg-white/90 text-stone-900 font-mono text-[11px] font-bold italic px-3 py-1 rounded-md flex items-center justify-between shadow-2xs">
-                <span className="truncate max-w-[130px] sm:max-w-[170px]">{activeAccount.bankName}</span>
-                <span className="text-[9px] text-stone-500 font-normal">CVV</span>
-              </div>
-              <div className="bg-white/95 text-stone-950 font-mono font-black text-xs px-2.5 py-1 rounded-md shadow-2xs">
-                892
-              </div>
-            </div>
-
-            {/* 3. Account Number with Copy Button */}
-            <div className="px-5 pb-4 flex items-end justify-between gap-2">
-              <div className="flex flex-col">
-                <span className={cn("text-[9px] uppercase font-bold tracking-wider", cardTheme.subTextColor)}>
-                  Nomor Rekening
-                </span>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-sm sm:text-base font-mono font-black tracking-wider">
-                    {activeAccount.fullAccountNumber}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => handleCopyAccount(e, activeAccount.fullAccountNumber)}
-                    className="p-1 rounded-md bg-white/20 hover:bg-white/30 text-white transition-all cursor-pointer active:scale-90"
-                    title="Salin Nomor Rekening"
-                  >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Flip back badge & Edit button */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenEditAccount();
-                  }}
-                  className="text-[10px] font-semibold opacity-85 hover:opacity-100 flex items-center gap-1 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-full backdrop-blur-xs transition-all cursor-pointer text-white"
-                  title="Edit Rekening"
-                >
-                  <PencilLine className="w-2.5 h-2.5" /> Edit
-                </button>
-                <span className="text-[10px] font-semibold opacity-80 flex items-center gap-1 bg-black/15 dark:bg-white/15 px-2.5 py-1 rounded-full backdrop-blur-xs">
-                  <RotateCw className="w-2.5 h-2.5" /> Flip back
-                </span>
-              </div>
-            </div>
-          </div>
-        </m.div>
+        <AnimatePresence custom={exitDirection} initial={false}>
+          {visibleDeck.map(({ item, offset, theme }) => (
+            <DeckCard
+              key={item.id}
+              item={item}
+              offset={offset}
+              theme={theme}
+              canDrag={unifiedAccounts.length > 1}
+              isFlipped={isFlipped}
+              copied={copied}
+              exitDirection={exitDirection}
+              onStep={stepAccount}
+              onSelect={handleSelectAccount}
+              onFlip={handleFlipCard}
+              onEdit={handleOpenEditAccount}
+              onCopy={handleCopyAccount}
+            />
+          ))}
+        </AnimatePresence>
       </div>
 
       {/* ═════════ 3. SLIDE PAGINATION DOTS (Interaktif & Sinkron) ═════════ */}

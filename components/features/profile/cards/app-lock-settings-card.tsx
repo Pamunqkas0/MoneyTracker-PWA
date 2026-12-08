@@ -171,7 +171,7 @@ export function AppLockSettingsCard() {
                 </div>
                 <Button
                   size="sm"
-                  className="h-8 text-xs font-bold px-4 rounded-full bg-[#E85024] hover:bg-[#d44319] text-white shadow-xs cursor-pointer active:scale-95 transition-all"
+                  className="h-8 text-xs font-bold px-4 rounded-full bg-[#C93D14] hover:bg-[#B2330E] text-white shadow-xs cursor-pointer active:scale-95 transition-all"
                   onClick={() => {
                     triggerHaptic("light");
                     setIsEditing(true);

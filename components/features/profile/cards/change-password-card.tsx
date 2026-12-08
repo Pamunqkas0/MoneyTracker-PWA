@@ -165,7 +165,7 @@ export function ChangePasswordCard({ userEmail }: { userEmail: string }) {
           <Button
             type="submit"
             disabled={isPending || passwordsMismatch}
-            className="h-11 px-6 rounded-full bg-[#E85024] hover:bg-[#d9431c] text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition-all active:scale-95"
+            className="h-11 px-6 rounded-full bg-[#C93D14] hover:bg-[#B2330E] text-white text-xs sm:text-sm font-bold shadow-sm cursor-pointer transition-all active:scale-95"
           >
             {isPending ? (
               <>

@@ -103,19 +103,19 @@ export function DashboardHeader({
       isActive: pathname === "/dashboard",
     },
     {
-      label: "Statistic",
+      label: "Transaksi",
       href: "/dashboard/transactions",
       icon: BarChart3,
       isActive: pathname.startsWith("/dashboard/transactions"),
     },
     {
-      label: "Analytics",
+      label: "Budget",
       href: "/dashboard/budget",
       icon: TrendingUp,
       isActive: pathname.startsWith("/dashboard/budget"),
     },
     {
-      label: "More",
+      label: "Profil",
       href: "/dashboard/profile",
       icon: LayoutGrid,
       isActive: pathname.startsWith("/dashboard/profile"),

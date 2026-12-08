@@ -55,7 +55,7 @@ export function MiddleColumnBento({
         if (!cat) return p;
         const share = totalExpenses > 0 ? Math.max(5, Math.round((cat.amount / totalExpenses) * 100)) : p.percent;
         const catName = cat.label || cat.category || "Other";
-        const label = catName.length > 11 ? catName.slice(0, 10) + "…" : catName;
+        const label = catName;
         return {
           ...p,
           label,
@@ -82,12 +82,12 @@ export function MiddleColumnBento({
 
           <div>
             <span className="text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-400 block mb-1">Income</span>
-            <p className="text-2xl sm:text-3xl font-black tracking-tight text-black dark:text-white mb-2.5 truncate tabular-nums leading-tight" title={String(totalIncome)}>
+            <p className="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-black dark:text-white mb-2.5 tabular-nums leading-tight break-words" title={String(totalIncome)}>
               {totalIncome > 0 ? formatCurrency(totalIncome, true) : "Rp0"}
             </p>
 
             {/* Scale Ticks Dinamis */}
-            <div className="relative w-full text-[10px] font-bold text-stone-400 dark:text-stone-500 mb-1.5 h-3">
+            <div className="relative w-full text-[10px] font-bold text-stone-600 dark:text-slate-300 mb-1.5 h-3">
               <span className="absolute left-0">0%</span>
               {incomePercent > 10 && incomePercent < 90 && (
                 <span 
@@ -124,12 +124,12 @@ export function MiddleColumnBento({
 
           <div>
             <span className="text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-400 block mb-1">Outcome</span>
-            <p className="text-2xl sm:text-3xl font-black tracking-tight text-black dark:text-white mb-2.5 truncate tabular-nums leading-tight" title={String(totalExpenses)}>
+            <p className="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-black dark:text-white mb-2.5 tabular-nums leading-tight break-words" title={String(totalExpenses)}>
               {totalExpenses > 0 ? formatCurrency(totalExpenses, true) : "Rp0"}
             </p>
 
             {/* Scale Ticks Dinamis */}
-            <div className="relative w-full text-[10px] font-bold text-stone-400 dark:text-stone-500 mb-1.5 h-3">
+            <div className="relative w-full text-[10px] font-bold text-stone-600 dark:text-slate-300 mb-1.5 h-3">
               <span className="absolute left-0">0%</span>
               {outcomePercent > 10 && outcomePercent < 90 && (
                 <span 
@@ -173,7 +173,7 @@ export function MiddleColumnBento({
         </div>
 
         {/* 4 Kolom Kategori */}
-        <div className="grid grid-cols-4 gap-2 text-center pt-1">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-center pt-1">
           {dynamicCategories.map((item, idx) => {
             const IconComponent = item.icon;
             return (
@@ -181,7 +181,7 @@ export function MiddleColumnBento({
                 <TactileIconBadge size="lg" shape="circle" variant={item.variant} className="mb-2">
                   <IconComponent className="w-5 h-5 stroke-[2.2]" />
                 </TactileIconBadge>
-                <span className="text-[11px] font-bold text-stone-800 dark:text-stone-200 mb-1 truncate w-full" title={item.label}>
+                <span className="text-[10px] sm:text-[11px] font-bold text-stone-800 dark:text-stone-200 mb-1 leading-tight break-words w-full" title={item.label}>
                   {item.label}
                 </span>
                 <span className={`text-[10px] font-extrabold flex items-center justify-center gap-0.5 ${item.trend === "up" ? "text-[#3B9E2B] dark:text-emerald-400" : "text-[#E03B24] dark:text-rose-400"}`}>
