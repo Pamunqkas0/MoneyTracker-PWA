@@ -116,6 +116,24 @@ export interface StockHoldingRow {
 
 export type StockHoldingInsert = Omit<StockHoldingRow, "created_at" | "updated_at">;
 
+export interface DebtReceivableRow {
+  id: string;
+  user_id: string;
+  type: "receivable" | "debt";
+  person_name: string;
+  title: string;
+  total_bill_amount: number | null;
+  amount: number;
+  paid_amount: number;
+  status: "open" | "settled";
+  due_date: string | null;
+  notes: string | null;
+  created_at: string;
+  settled_at: string | null;
+}
+
+export type DebtReceivableInsert = Omit<DebtReceivableRow, "created_at">;
+
 // ── Database type (for Supabase generic) ──────────────────────────────────
 export type Database = {
   public: {
@@ -154,6 +172,11 @@ export type Database = {
         Row: StockHoldingRow;
         Insert: StockHoldingInsert;
         Update: Partial<StockHoldingInsert>;
+      };
+      debts_receivables: {
+        Row: DebtReceivableRow;
+        Insert: DebtReceivableInsert;
+        Update: Partial<DebtReceivableInsert>;
       };
     };
     Views: Record<string, never>;

@@ -16,6 +16,7 @@ import type {
   BudgetItemRow,
   SavingsGoalRow,
   UpcomingBillRow,
+  DebtReceivableRow,
   StockHoldingRow,
 } from "./types";
 
@@ -405,6 +406,29 @@ export const getUpcomingBills = cache(async (): Promise<UpcomingBillRow[]> => {
     return [];
   }
   return (data ?? []) as UpcomingBillRow[];
+});
+
+// ── Debts & Receivables (Split Bill / Piutang / Utang) ─────────────────────
+
+/**
+ * Ambil daftar piutang (talangan/split bill) dan utang yang belum lunas maupun riwayat terbaru.
+ */
+export const getDebtsReceivables = cache(async (): Promise<DebtReceivableRow[]> => {
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from("debts_receivables")
+    .select("*")
+    .order("status", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    // Graceful fallback if migration has not been run yet in Supabase
+    console.warn("[getDebtsReceivables]", error.message);
+    return [];
+  }
+  return (data ?? []) as DebtReceivableRow[];
 });
 
 // ── Financial Summary ───────────────────────────────────────────────────────

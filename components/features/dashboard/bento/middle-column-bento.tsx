@@ -4,10 +4,11 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { TrendingUp, TrendingDown, ArrowDownLeft, ArrowUpRight, Share2, ReceiptText, ShoppingBag, PiggyBank, Receipt, ChevronRight } from "lucide-react";
 import type { FinancialSummary, CategoryExpense } from "@/lib/types";
-import type { SavingsGoalRow, UpcomingBillRow } from "@/lib/supabase/types";
+import type { BankAccountRow, DebtReceivableRow, SavingsGoalRow, UpcomingBillRow } from "@/lib/supabase/types";
 import { formatCurrency } from "@/lib/utils";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { UpcomingBillsBento } from "@/components/features/dashboard/bento/upcoming-bills-bento";
+import { DebtsReceivablesBento } from "@/components/features/dashboard/bento/debts-receivables-bento";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import { SavOrIllustration } from "@/components/ui/illustrations";
 
@@ -16,6 +17,8 @@ interface MiddleColumnBentoProps {
   savingsGoals?: SavingsGoalRow[];
   categoryExpenses?: CategoryExpense[];
   upcomingBills?: UpcomingBillRow[];
+  debtsReceivables?: DebtReceivableRow[];
+  bankAccounts?: BankAccountRow[];
 }
 
 const BENTO_CARD_CLASS =
@@ -26,6 +29,8 @@ export function MiddleColumnBento({
   savingsGoals = [],
   categoryExpenses = [],
   upcomingBills = [],
+  debtsReceivables = [],
+  bankAccounts = [],
 }: MiddleColumnBentoProps) {
   // ── 1. KALKULASI NOMINAL & PERSENTASE REAL ──
   const totalIncome = summary?.totalIncome ?? 0;
@@ -216,7 +221,13 @@ export function MiddleColumnBento({
 
       </div>
 
-      {/* ── BARIS 3: SAVINGS GOALS ── */}
+      {/* ── BARIS 3: TAGIHAN MENDATANG (Kewajiban terdekat lebih dulu) ── */}
+      <UpcomingBillsBento bills={upcomingBills} bankAccounts={bankAccounts} />
+
+      {/* ── BARIS 4: SPLIT BILL & CATATAN PIUTANG / UTANG ── */}
+      <DebtsReceivablesBento items={debtsReceivables} bankAccounts={bankAccounts} />
+
+      {/* ── BARIS 5: SAVINGS GOALS ── */}
       <section className={`${BENTO_CARD_CLASS} flex flex-col gap-4`} aria-labelledby="savings-goals-title">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -330,9 +341,6 @@ export function MiddleColumnBento({
           </div>
         )}
       </section>
-
-      {/* ── BARIS 4: DEDICATED UPCOMING BILLS (TAGIHAN MENDATANG) BENTO CARD ── */}
-      <UpcomingBillsBento bills={upcomingBills} />
 
     </div>
   );

@@ -78,6 +78,22 @@ export async function deleteUpcomingBill(...args: Parameters<typeof actions.dele
   return actions.deleteUpcomingBill(...args);
 }
 
+export async function payUpcomingBill(...args: Parameters<typeof actions.payUpcomingBill>) {
+  return actions.payUpcomingBill(...args);
+}
+
+export async function addDebtReceivable(...args: Parameters<typeof actions.addDebtReceivable>) {
+  return actions.addDebtReceivable(...args);
+}
+
+export async function settleDebtReceivable(...args: Parameters<typeof actions.settleDebtReceivable>) {
+  return actions.settleDebtReceivable(...args);
+}
+
+export async function deleteDebtReceivable(...args: Parameters<typeof actions.deleteDebtReceivable>) {
+  return actions.deleteDebtReceivable(...args);
+}
+
 export async function getTelegramStatus(...args: Parameters<typeof actions.getTelegramStatus>) {
   return actions.getTelegramStatus(...args);
 }

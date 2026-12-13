@@ -18,6 +18,7 @@ import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { LeftColumnBento } from "@/components/features/dashboard/bento/left-column-bento";
 import { MiddleColumnBento } from "@/components/features/dashboard/bento/middle-column-bento";
 import { RightColumnBento } from "@/components/features/dashboard/bento/right-column-bento";
+import { NetWorthBento } from "@/components/features/dashboard/bento/net-worth-bento";
 import { DeficitRecoveryCard } from "@/components/features/dashboard/bento/deficit-recovery-card";
 const QuickSearchDialog = dynamic(
   () =>
@@ -40,6 +41,7 @@ import type {
   SavingsGoalRow,
   UpcomingBillRow,
   StockHoldingRow,
+  DebtReceivableRow,
 } from "@/lib/supabase/types";
 import type { MonthlyData, CategoryExpense, Insight, FinancialSummary } from "@/lib/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
@@ -59,6 +61,7 @@ export interface DashboardClientProps {
   budgetItems: BudgetItemRow[];
   savingsGoals: SavingsGoalRow[];
   upcomingBills: UpcomingBillRow[];
+  debtsReceivables?: DebtReceivableRow[];
   stockHoldings?: StockHoldingRow[];
   currentMonth: number;
   currentYear: number;
@@ -93,6 +96,7 @@ export function DashboardClient({
   budgetItems,
   savingsGoals,
   upcomingBills,
+  debtsReceivables = [],
   stockHoldings = [],
   currentMonth,
   currentYear,
@@ -156,80 +160,94 @@ export function DashboardClient({
           recentNotifications={recentNotifications}
         />
 
-        {/* ── 4. Dynamic Live Title & Actions Header ── */}
-        <div className="flex flex-col gap-3.5 mb-1">
-          {/* Baris 1: Judul Dashboard + Month Selector Navigator */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-[#18181B] dark:text-slate-100">
-                  Dashboard
-                </h1>
-                {!isCurrentMonthActive() && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E85024]/10 text-[#E85024] border border-[#E85024]/20 shrink-0">
-                    Filter Aktif
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-stone-500 dark:text-slate-400 font-medium mt-0.5 truncate">
-                Periode <span className="font-bold text-stone-800 dark:text-slate-200">{MONTH_NAMES[currentMonth]} {currentYear}</span>
-              </p>
-            </div>
+        {/* ── 4. Compact Command Strip (SavOr 1-Row Header) ── */}
+        <div className="flex items-center justify-between gap-2 mb-1">
+          {/* Left: Full Unclipped Dashboard Heading */}
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-[var(--foreground)] whitespace-nowrap">
+            Dashboard
+          </h1>
 
-            {/* Interactive Month Selector (< Sep 2026 >) */}
-            <div className="flex items-center shrink-0 bg-surface-muted/80 dark:bg-slate-800/80 p-1 rounded-2xl border border-black/[0.04] dark:border-slate-700/60 shadow-2xs">
+          {/* Right: Search Trigger (Circular on Mobile, Capsule on Desktop) + Compact Month Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Mobile Compact Search Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setSearchOpen(true);
+              }}
+              aria-label="Cari transaksi"
+              title="Cari transaksi (⌘K)"
+              className="flex lg:hidden h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] active:scale-95 transition-all cursor-pointer"
+            >
+              <Search className="w-4 h-4 stroke-[2.2]" />
+            </button>
+
+            {/* Desktop Wide Capsule Search Bar */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setSearchOpen(true);
+              }}
+              className="hidden lg:flex h-10 w-64 xl:w-72 px-3.5 rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] items-center justify-between text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer group select-none"
+              title="Cari transaksi (Shortcut: ⌘K)"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Search className="w-4 h-4 text-[var(--muted-foreground)] group-hover:text-[var(--brand-orange)] transition-colors shrink-0" />
+                <span className="truncate">Cari transaksi...</span>
+              </div>
+              <span className="text-[10px] font-mono bg-[var(--surface-card)] px-2 py-0.5 rounded-full border border-[var(--card-border)] text-[var(--muted-foreground)] shrink-0">
+                ⌘K
+              </span>
+            </button>
+
+            {/* Compact Interactive Month Selector (< Nov '26 > on mobile, < Nov 2026 > on sm+) */}
+            <div className="flex items-center gap-1.5 shrink-0 bg-[var(--surface-inset)] p-1 rounded-full border border-[var(--card-border)]">
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="p-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-stone-600 dark:text-slate-300 transition-all cursor-pointer active:scale-90"
+                className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-[var(--surface-card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer active:scale-90"
                 title="Bulan Sebelumnya"
+                aria-label="Bulan Sebelumnya"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5" />
               </button>
 
               <button
                 type="button"
                 onClick={handleCurrentMonth}
                 className={cn(
-                  "px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer select-none",
+                  "px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer select-none whitespace-nowrap tabular-nums",
                   isCurrentMonthActive()
-                    ? "bg-[#1A1A1A] dark:bg-white text-white dark:text-slate-950 shadow-2xs"
-                    : "text-stone-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-700/60"
+                    ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs"
+                    : "bg-[#E85024] text-white shadow-2xs"
                 )}
-                title="Klik untuk kembali ke Bulan Ini"
+                title={
+                  isCurrentMonthActive()
+                    ? "Bulan aktif saat ini"
+                    : "Filter bulan aktif — klik untuk kembali ke bulan ini"
+                }
               >
-                {MONTH_NAMES[currentMonth].slice(0, 3)} {currentYear}
+                <span className="sm:hidden">
+                  {MONTH_NAMES[currentMonth].slice(0, 3)} &apos;{String(currentYear).slice(-2)}
+                </span>
+                <span className="hidden sm:inline">
+                  {MONTH_NAMES[currentMonth].slice(0, 3)} {currentYear}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="p-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-stone-600 dark:text-slate-300 transition-all cursor-pointer active:scale-90"
+                className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-[var(--surface-card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer active:scale-90"
                 title="Bulan Berikutnya"
+                aria-label="Bulan Berikutnya"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-
-          {/* Baris 2: Full Width Quick Search Bar */}
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic("light");
-              setSearchOpen(true);
-            }}
-            className="h-10 w-full px-3.5 rounded-2xl bg-surface-muted/70 dark:bg-slate-800/70 border border-black/[0.04] dark:border-slate-700/60 flex items-center justify-between text-xs font-semibold text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-slate-750 transition-all cursor-pointer shadow-2xs group select-none"
-            title="Cari transaksi (Shortcut: ⌘K)"
-          >
-            <div className="flex items-center gap-2">
-              <Search className="w-4 h-4 text-stone-400 group-hover:text-[#E85024] transition-colors shrink-0" />
-              <span>Cari transaksi apa saja...</span>
-            </div>
-            <span className="hidden sm:inline-block text-[10px] font-mono bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-black/[0.04] dark:border-slate-700 text-stone-500 dark:text-slate-400 shrink-0">
-              ⌘K
-            </span>
-          </button>
         </div>
 
         {/* ── Quick Search Dialog Modal (⌘K) ── */}
@@ -259,38 +277,43 @@ export function DashboardClient({
         <main
           className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 w-full"
         >
-          {/* ═════════ KOLOM 1 (Kiri): Currency, Hero Card & Portfolio (lg:col-span-4) ═════════ */}
+          {/* ═════════ KOLOM 1 (Kiri): Rekening, Aksi Cepat, Wallet Status & Kekayaan Bersih ═════════ */}
           <div className="lg:col-span-4 flex flex-col gap-5">
             <LeftColumnBento
               summary={summary}
               bankAccounts={bankAccounts}
               availableCategories={availableCategories}
             />
+            <NetWorthBento
+              bankAccounts={bankAccounts}
+              savingsGoals={savingsGoals}
+              stockHoldings={stockHoldings}
+              debtsReceivables={debtsReceivables}
+              monthlyData={monthlyData}
+            />
           </div>
 
-          {/* ═════════ KOLOM 2 (Tengah): Income, Outcome, Spend Rate & Tagihan Mendatang (lg:col-span-4) ═════════ */}
+          {/* ═════════ KOLOM 2 (Tengah): Arus Kas, Spend Rate, Tagihan, Split Bill & Goals ═════════ */}
           <div className="lg:col-span-4 flex flex-col gap-5">
             <MiddleColumnBento
               summary={summary}
               savingsGoals={savingsGoals}
               categoryExpenses={categoryExpenses}
               upcomingBills={upcomingBills}
+              debtsReceivables={debtsReceivables}
+              bankAccounts={bankAccounts}
             />
           </div>
 
-          {/* ═════════ KOLOM 3 (Kanan): Market Chart & Real Budget (lg:col-span-4) ═════════ */}
+          {/* ═════════ KOLOM 3 (Kanan): Rencana Pemulihan (jika ada) & Saham/Pasar IDX ═════════ */}
           <div className="lg:col-span-4 flex flex-col gap-5">
+            <DeficitRecoveryCard plan={deficitRecoveryPlan} />
             <RightColumnBento
               summary={summary}
               monthlyData={monthlyData}
               budgetItems={budgetItems}
               stockHoldings={stockHoldings}
             />
-          </div>
-
-          {/* ═════════ BARIS BAWAH FULL-WIDTH: Deficit Recovery Plan ═════════ */}
-          <div className="lg:col-span-12">
-            <DeficitRecoveryCard plan={deficitRecoveryPlan} />
           </div>
         </main>
       </m.div>

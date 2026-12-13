@@ -9,6 +9,7 @@ import {
   getBudgetItems,
   getSavingsGoals,
   getUpcomingBills,
+  getDebtsReceivables,
   getFinancialSummary,
   getMonthlyData,
   getCategoryExpenses,
@@ -58,6 +59,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     recentNotifications,
     stockHoldings,
     deficitRecoveryPlan,
+    debtsReceivables,
   ] = await Promise.all([
     getTransactions(selectedMonth, selectedYear), // Masukkan parameter jika query Anda mendukung filter
     getBankAccounts(),
@@ -71,6 +73,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     getRecentTransactions24h(),
     getStockHoldings(),
     getDeficitRecoveryPlan(selectedMonth, selectedYear),
+    getDebtsReceivables(),
   ]);
 
   return (
@@ -89,6 +92,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       stockHoldings={stockHoldings}
       recentNotifications={recentNotifications}
       deficitRecoveryPlan={deficitRecoveryPlan}
+      debtsReceivables={debtsReceivables}
       // Kirim state bulan & tahun aktif ke client untuk ditaruh di dropdown komponen
       currentMonth={selectedMonth}
       currentYear={selectedYear}
