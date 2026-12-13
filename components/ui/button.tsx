@@ -6,26 +6,30 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-emerald-500 text-white shadow-sm hover:bg-emerald-600 active:scale-[0.98]",
+          "bg-[var(--brand-orange)] text-white shadow-sm hover:bg-[var(--brand-orange-hover)] active:scale-[0.98]",
+        brand:
+          "bg-[var(--brand-orange)] text-white shadow-sm hover:bg-[var(--brand-orange-hover)] active:scale-[0.98]",
+        dark:
+          "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-sm hover:opacity-90 active:scale-[0.98]",
         destructive:
-          "bg-rose-500 text-white shadow-sm hover:bg-rose-600 active:scale-[0.98]",
+          "bg-rose-600 text-white shadow-sm hover:bg-rose-700 active:scale-[0.98]",
         outline:
           "border border-[var(--card-border)] bg-transparent text-[var(--foreground)] hover:bg-[var(--muted)] active:scale-[0.98]",
         secondary:
-          "bg-[var(--muted)] text-[var(--foreground)] hover:opacity-80 active:scale-[0.98]",
+          "bg-[var(--muted)] text-[var(--foreground)] hover:opacity-85 active:scale-[0.98]",
         ghost:
           "text-[var(--foreground)] hover:bg-[var(--muted)] active:scale-[0.98]",
         link:
-          "text-emerald-500 underline-offset-4 hover:underline p-0 h-auto",
+          "text-[var(--brand-orange)] underline-offset-4 hover:underline p-0 h-auto",
         income:
-          "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 active:scale-[0.98]",
+          "bg-[#D8F5A2] dark:bg-[#1B3610] text-[#166534] dark:text-[#D8F5A2] hover:opacity-90 active:scale-[0.98]",
         expense:
-          "bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 active:scale-[0.98]",
+          "bg-[#FFE8E0] dark:bg-[#3D1C14] text-[#C23B16] dark:text-[#FFA88C] hover:opacity-90 active:scale-[0.98]",
       },
       size: {
         default: "h-10 px-4 py-2",

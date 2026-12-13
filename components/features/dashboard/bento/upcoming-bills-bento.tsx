@@ -18,6 +18,7 @@ const BillDialog = dynamic(
 );
 import { deleteUpcomingBill } from "@/app/actions";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { SavOrIllustration } from "@/components/ui/illustrations";
 
 interface UpcomingBillsBentoProps {
   bills: UpcomingBillRow[];
@@ -107,7 +108,13 @@ export function UpcomingBillsBento({ bills = [] }: UpcomingBillsBentoProps) {
         <div className="flex flex-col gap-2">
           {billsWithDays.length === 0 ? (
             <div className="py-5 px-3 rounded-2xl bg-[#FBF9F5] dark:bg-slate-900/40 border border-dashed border-stone-200 dark:border-slate-800 flex items-center justify-between text-xs text-stone-500 dark:text-slate-400">
-              <span className="font-medium">Tidak ada tagihan aktif</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <SavOrIllustration variant="empty-bills" size="sm" className="w-16 h-16 sm:w-16 sm:h-16 rounded-2xl" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[var(--foreground)]">Tidak ada tagihan aktif</p>
+                  <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">Semua tagihan rutin aman terkendali.</p>
+                </div>
+              </div>
               <button
                 onClick={openAddDialog}
                 type="button"

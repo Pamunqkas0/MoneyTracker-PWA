@@ -21,6 +21,7 @@ import { m } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { EditorialCornerBackdrop } from "@/components/ui/illustrations";
 import { createClient } from "@/lib/supabase/client";
 import { signOutAction } from "@/lib/auth/actions";
 import { PasskeySettingsCard } from "@/components/features/profile/cards/passkey-settings-card";
@@ -122,7 +123,7 @@ export function ProfileClient({
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white dark:bg-[#111827] border border-black/[0.04] dark:border-slate-800 p-4 pb-24 sm:p-6 sm:pb-24 md:p-8 md:pb-24 lg:p-10 shadow-xs flex flex-col gap-6 transition-colors"
+        className="w-full max-w-7xl rounded-[28px] sm:rounded-[32px] md:rounded-[36px] bg-white dark:bg-[#111827] border border-black/[0.04] dark:border-slate-800 p-4 sm:p-6 md:p-8 lg:p-10 shadow-xs flex flex-col gap-6 transition-colors"
       >
         <div className="hidden lg:block">
           <DashboardHeader
@@ -149,7 +150,7 @@ export function ProfileClient({
                 Pengaturan & Profil
               </h1>
               <p className="text-xs sm:text-sm text-stone-600 dark:text-slate-300 font-medium mt-0.5 leading-relaxed">
-                Kelola keamanan, preferensi sistem, dan kustomisasi akun Anda
+                Keamanan, tema, dan preferensi akun
               </p>
             </div>
           </div>
@@ -175,14 +176,20 @@ export function ProfileClient({
           <div className="lg:col-span-4 flex flex-col gap-5">
             {/* Hero Profile Card */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-black/[0.03] dark:border-slate-800 shadow-xs flex flex-col items-center text-center relative overflow-hidden transition-colors">
-              <div className="w-20 h-20 rounded-full ring-4 ring-[#D8F5A2] dark:ring-emerald-500/40 bg-gradient-to-br from-stone-100 to-stone-200 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center text-2xl font-black text-[#18181B] dark:text-slate-100 shadow-sm mb-3">
+              <EditorialCornerBackdrop
+                variant="empty-bills"
+                shape="diagonal"
+                className="h-24 w-28 sm:h-28 sm:w-32 rounded-bl-[56px] opacity-85"
+                imageClassName="scale-95 translate-x-1 -translate-y-0.5 p-1"
+              />
+              <div className="relative z-10 w-20 h-20 rounded-full ring-4 ring-[#D8F5A2] dark:ring-emerald-500/40 bg-gradient-to-br from-stone-100 to-stone-200 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center text-2xl font-black text-[#18181B] dark:text-slate-100 shadow-sm mb-3">
                 {initialLetter}
               </div>
 
-              <h2 className="text-lg font-bold text-[#18181B] dark:text-slate-100 truncate max-w-full">
+              <h2 className="relative z-10 text-lg font-bold text-[#18181B] dark:text-slate-100 truncate max-w-full">
                 {user.name}
               </h2>
-              <p className="text-xs text-stone-500 dark:text-slate-400 truncate max-w-full mt-0.5 mb-4">
+              <p className="relative z-10 text-xs text-stone-500 dark:text-slate-400 truncate max-w-full mt-0.5 mb-4">
                 {user.email}
               </p>
 
@@ -232,7 +239,7 @@ export function ProfileClient({
                 </TactileIconBadge>
                 <div>
                   <h3 className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100">Diagnostik Database</h3>
-                  <p className="text-[10px] text-stone-400 dark:text-slate-400">Koneksi aman Supabase</p>
+                  <p className="text-[10px] text-stone-400 dark:text-slate-400">Status koneksi Supabase</p>
                 </div>
               </div>
 
@@ -274,7 +281,7 @@ export function ProfileClient({
                 </TactileIconBadge>
                 <div>
                   <h3 className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100">Sistem PWA & Offline</h3>
-                  <p className="text-[10px] text-stone-400 dark:text-slate-400">Penyimpanan cache lokal</p>
+                  <p className="text-[10px] text-stone-400 dark:text-slate-400">Cache dan mode offline</p>
                 </div>
               </div>
 
@@ -348,7 +355,7 @@ export function ProfileClient({
                 </TactileIconBadge>
                 <div>
                   <h3 className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100">Preferensi Lokal</h3>
-                  <p className="text-[10px] text-stone-400 dark:text-slate-400">Pengaturan regional dasar</p>
+                  <p className="text-[10px] text-stone-400 dark:text-slate-400">Bahasa dan mata uang</p>
                 </div>
               </div>
 

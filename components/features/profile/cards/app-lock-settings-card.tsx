@@ -85,7 +85,7 @@ export function AppLockSettingsCard() {
             Kunci Aplikasi (PIN)
           </h3>
           <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-            PIN diminta setiap PWA dibuka, setelah ditinggal sesuai pilihan, atau 5 menit tanpa aktivitas.
+            Kunci aplikasi otomatis dengan PIN
           </p>
         </div>
       </div>

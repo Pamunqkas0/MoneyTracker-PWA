@@ -3,7 +3,16 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-export type TactileIconVariant = "lime" | "peach" | "yellow" | "blue" | "cyan" | "white" | "dark";
+export type TactileIconVariant =
+  | "lime"
+  | "peach"
+  | "yellow"
+  | "blue"
+  | "cyan"
+  | "coral"
+  | "slate"
+  | "white"
+  | "dark";
 export type TactileIconShape = "squircle" | "circle";
 export type TactileIconSize = "sm" | "md" | "lg" | "xl";
 
@@ -15,13 +24,15 @@ interface TactileIconBadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const VARIANT_STYLES: Record<TactileIconVariant, string> = {
-  lime: "bg-[#D8F5A2] dark:bg-[#1B380A] text-[#166534] dark:text-[#D6F49E] border-[#C2E884]/60 dark:border-emerald-700/40",
-  peach: "bg-[#FDD5C1] dark:bg-[#3B221A] text-[#E85024] dark:text-[#FAD5C8] border-[#F7BC9E]/60 dark:border-rose-700/40",
-  yellow: "bg-[#FAD170] dark:bg-[#3D2E0A] text-[#854D0E] dark:text-[#FEF08A] border-[#E8BF53]/60 dark:border-amber-700/40",
-  blue: "bg-[#E0E6FD] dark:bg-[#1E2342] text-[#3730A3] dark:text-[#DDE3FA] border-[#C5D0F8]/60 dark:border-indigo-700/40",
+  lime: "bg-[#D8F5A2] dark:bg-[#1B3610] text-[#166534] dark:text-[#D8F5A2] border-[#C2E884]/60 dark:border-emerald-700/40",
+  peach: "bg-[#F5D5BE] dark:bg-[#3B2118] text-[#9A3412] dark:text-[#FCD5C5] border-[#E8BE9E]/60 dark:border-orange-700/40",
+  yellow: "bg-[#F6CA65] dark:bg-[#3D2E0A] text-[#713F12] dark:text-[#FDE68A] border-[#E5B850]/60 dark:border-amber-700/40",
+  blue: "bg-[#DCE2FA] dark:bg-[#1E2442] text-[#3730A3] dark:text-[#DCE2FA] border-[#C2CCFA]/60 dark:border-indigo-700/40",
   cyan: "bg-[#DAEFEA] dark:bg-[#132E35] text-[#155E75] dark:text-[#86D9E6] border-[#B9E0D7]/60 dark:border-cyan-700/40",
-  white: "bg-white dark:bg-[#1F2937] text-[#18181B] dark:text-white border-black/[0.05] dark:border-white/[0.08]",
-  dark: "bg-[#1A1A1A] dark:bg-white text-white dark:text-[#1A1A1A] border-white/10 dark:border-black/10",
+  coral: "bg-[#FFE8E0] dark:bg-[#3D1C14] text-[#C23B16] dark:text-[#FFA88C] border-[#F8C8B8]/60 dark:border-orange-800/40",
+  slate: "bg-[#ECE9E2] dark:bg-[#262D3D] text-[#18181B] dark:text-[#F5F3EE] border-black/[0.06] dark:border-white/[0.08]",
+  white: "bg-white dark:bg-[#1E2432] text-[#18181B] dark:text-[#F5F3EE] border-black/[0.05] dark:border-white/[0.08]",
+  dark: "bg-[#1A1A1A] dark:bg-[#F5F3EE] text-white dark:text-[#141821] border-white/10 dark:border-black/10",
 };
 
 const SIZE_STYLES: Record<TactileIconSize, string> = {

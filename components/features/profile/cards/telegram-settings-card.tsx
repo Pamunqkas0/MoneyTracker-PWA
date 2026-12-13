@@ -118,7 +118,7 @@ export function TelegramSettingsCard() {
           <div>
             <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100">Integrasi Telegram Bot</h3>
             <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-              Catat transaksi langsung dari Telegram.
+              Catat transaksi via bot Telegram
             </p>
           </div>
         </div>

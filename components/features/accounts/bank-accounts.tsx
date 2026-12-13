@@ -23,6 +23,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getBankCardTheme, CardHardwareStrip } from "@/components/ui/bank-card-theme";
 import {
   Dialog,
   DialogContent,
@@ -64,74 +65,70 @@ function TypeIcon({ type, size = 14 }: { type: BankAccountType; size?: number })
   return <Banknote className={cls} style={{ width: size, height: size }} />;
 }
 
-/* ── Single account card ───────────────────────────────── */
+/* ── Single account card (unified with Dashboard BluBCA card anatomy) ─── */
 function AccountCard({ account, hidden }: { account: BankAccountRow; hidden: boolean }) {
   const isImgLogo = account.logo?.startsWith("/");
+  const theme = getBankCardTheme(account.name, account.bank_name);
 
   return (
     <motion.div
       whileHover={{ y: -4 }}
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
-      className="relative shrink-0 w-60 sm:w-64 h-[140px] sm:h-[150px] rounded-2xl overflow-hidden cursor-pointer group snap-start border-0 transition-all duration-300 text-white"
-      style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${account.gradient[0]} 90%, #1e1e2f), color-mix(in srgb, ${account.gradient[1]} 60%, #0b0b12))`,
-      }}
+      className={`relative shrink-0 w-64 sm:w-72 h-[156px] sm:h-[168px] rounded-[26px] overflow-hidden cursor-pointer group snap-start border border-black/[0.06] shadow-md hover:shadow-lg transition-all duration-300 ${theme.bgStyle} ${theme.textColor}`}
     >
-      {/* Decorative background elements for credit card look */}
-      <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-20 h-20 bg-black/20 rounded-full blur-xl -ml-4 -mb-4 pointer-events-none" />
+      {/* Full-bleed physical card artwork */}
+      <div className="pointer-events-none absolute inset-0 w-full h-full">
+        {theme.cardArtwork}
+      </div>
 
-      {/* Circle watermark (subtle) */}
-      <div className="absolute -right-6 -bottom-6 h-24 w-24 rounded-full border-[1.5px] border-white/10 pointer-events-none opacity-50" />
-      <div className="absolute -right-2 -bottom-2 h-16 w-16 rounded-full border border-white/5 pointer-events-none opacity-50" />
-
-      <div className="relative h-full p-4 flex flex-col justify-between z-10">
-        {/* Top row */}
-        <div className="flex items-start justify-between gap-2">
-          {/* Fake credit card chip */}
-          <div className="w-8 h-6 bg-yellow-500/30 rounded border border-yellow-300/40 flex items-center justify-center overflow-hidden relative shadow-sm">
-             <div className="absolute inset-0 bg-gradient-to-br from-yellow-200/20 to-transparent"></div>
-             <div className="w-full h-px bg-yellow-300/30 absolute top-1/2"></div>
-             <div className="h-full w-px bg-yellow-300/30 absolute left-[30%]"></div>
-             <div className="h-full w-px bg-yellow-300/30 absolute right-[30%]"></div>
+      <div className="relative h-full p-4 sm:p-5 flex flex-col justify-between z-10">
+        {/* Top row: Brand logo + name on left, metallic EMV chip + contactless on right */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {isImgLogo ? (
+              <div className="w-7 h-7 rounded-full bg-white/95 p-1 flex items-center justify-center shadow-2xs shrink-0">
+                <img
+                  src={resolveLogoUrl(account.logo)}
+                  alt={account.bank_name}
+                  width={20}
+                  height={20}
+                  loading="lazy"
+                  decoding="async"
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-xs font-bold shrink-0">
+                <TypeIcon type={account.type as BankAccountType} size={13} />
+              </div>
+            )}
+            <span className="text-xs sm:text-sm font-bold tracking-tight truncate">
+              {account.name}
+            </span>
           </div>
 
-          {/* Logo Bank */}
-          {isImgLogo ? (
-            <div className="bg-white/95 p-1 rounded-md flex items-center justify-center w-9 h-6 shadow-sm shrink-0">
-              <img src={resolveLogoUrl(account.logo)} alt={account.bank_name} width={32} height={20} loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
-            </div>
-          ) : (
-            <span className="text-xl leading-none shrink-0 drop-shadow-sm">{account.logo}</span>
-          )}
+          <CardHardwareStrip
+            chipStyle={theme.chipStyle}
+            hasContactless={theme.hasContactless}
+            darkInk={theme.id === "default" || theme.id === "mandiri"}
+          />
         </div>
 
-        {/* Middle row: Balance (Card Number style) */}
-        <div className="mt-2 mb-1">
-          <p className="text-xl sm:text-2xl font-black text-white tracking-wider tabular-nums font-mono drop-shadow-md">
-            {hidden ? "•••• •••• ••••" : formatCurrency(account.balance, true)}
+        {/* Middle row: Full tabular balance */}
+        <div className="my-1">
+          <p className="text-xl sm:text-2xl font-black tracking-tight tabular-nums leading-none drop-shadow-2xs">
+            {hidden ? "Rp ••••••••" : formatCurrency(account.balance)}
           </p>
         </div>
 
-        {/* Bottom row */}
-        <div className="flex items-end justify-between gap-2 w-full mt-auto">
-          <div className="min-w-0 flex flex-col">
-            <span className="text-[8px] sm:text-[9px] text-white/60 uppercase tracking-widest mb-0.5">Card Holder</span>
-            <p className="text-[10px] sm:text-xs font-semibold text-white/95 truncate uppercase tracking-wide">
-              {account.name}
-            </p>
-          </div>
-          <div className="flex flex-col items-end shrink-0">
-            <span className="text-[8px] sm:text-[9px] text-white/60 uppercase tracking-widest mb-0.5 text-right">{account.bank_name}</span>
-            <div className="flex items-center gap-1 text-[9px] sm:text-[10px] text-white/90 font-medium bg-black/20 px-1.5 py-0.5 rounded backdrop-blur-md">
-              <TypeIcon type={account.type as BankAccountType} size={10} />
-              {account.account_number ? (
-                <span className="tracking-widest">··{account.account_number.slice(-4)}</span>
-              ) : (
-                <span className="capitalize">{account.type}</span>
-              )}
-            </div>
-          </div>
+        {/* Bottom row: Masked digits + Payment network mark */}
+        <div className="flex items-center justify-between gap-2 w-full">
+          <span className={`text-[11px] font-mono font-bold tabular-nums drop-shadow-2xs ${theme.subTextColor}`}>
+            {account.account_number
+              ? `• ${account.account_number.slice(-4)}`
+              : account.bank_name}
+          </span>
+          <div className="shrink-0">{theme.networkMark}</div>
         </div>
       </div>
     </motion.div>

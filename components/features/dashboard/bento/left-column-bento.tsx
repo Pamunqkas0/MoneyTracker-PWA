@@ -50,6 +50,8 @@ import type { FinancialSummary } from "@/lib/types";
 import { formatCurrency, cn, resolveLogoUrl } from "@/lib/utils";
 import { triggerHaptic } from "@/lib/haptics";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { getBankCardTheme, CardHardwareStrip } from "@/components/ui/bank-card-theme";
+import { EditorialCornerBackdrop } from "@/components/ui/illustrations";
 
 interface LeftColumnBentoProps {
   summary: FinancialSummary;
@@ -58,265 +60,7 @@ interface LeftColumnBentoProps {
   onAddAccountClick?: () => void;
 }
 
-// ── THEME RESOLVER PER BANK / E-WALLET ─────────────────────────────────
-function getBankCardTheme(name: string = "", bankName: string = "") {
-  const query = `${name} ${bankName}`.toLowerCase();
-
-  // 1. Blu by BCA Digital
-  if (query.includes("blu")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#00B4F0] via-[#009CD7] to-[#007EA7]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-white shadow-2xs backdrop-blur-xs">
-          <div className="w-3.5 h-3.5 rounded-full border-2 border-white flex items-center justify-center">
-            <div className="w-1 h-1 rounded-full bg-white" />
-          </div>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <circle cx="150" cy="150" r="100" stroke="white" strokeWidth="2" opacity="0.15" />
-          <circle cx="150" cy="150" r="70" stroke="white" strokeWidth="2" opacity="0.2" />
-          <circle cx="150" cy="150" r="40" stroke="white" strokeWidth="2" opacity="0.25" />
-          <circle cx="150" cy="150" r="15" fill="white" opacity="0.2" />
-          <circle cx="60" cy="120" r="8" fill="white" opacity="0.15" />
-          <circle cx="110" cy="50" r="12" fill="white" opacity="0.15" />
-        </svg>
-      ),
-    };
-  }
-
-  // 2. SeaBank
-  if (query.includes("seabank") || query.includes("sea bank")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#FF7A50] via-[#FF5722] to-[#D83B0A]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-white shadow-2xs backdrop-blur-xs">
-          <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-            <path d="M12 2L14.5 9H22L16 13.5L18.5 20.5L12 16L5.5 20.5L8 13.5L2 9H9.5L12 2Z" />
-          </svg>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <path d="M0 160 C50 120, 100 200, 200 130 L200 200 L0 200 Z" fill="white" opacity="0.12" />
-          <path d="M0 130 C70 80, 120 180, 200 100 L200 200 L0 200 Z" fill="white" opacity="0.1" />
-          <path d="M0 90 C80 50, 130 140, 200 60 L200 200 L0 200 Z" fill="white" opacity="0.08" />
-        </svg>
-      ),
-    };
-  }
-
-  // 3. Shopee / ShopeePay
-  if (query.includes("shopee")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#FF5722] via-[#EE4D2D] to-[#BF2609]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-white shadow-2xs backdrop-blur-xs">
-          <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-            <path d="M12 1L15 8L22 9L17 14L18 21L12 17.5L6 21L7 14L2 9L9 8L12 1Z" />
-          </svg>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <rect x="90" y="90" width="80" height="80" rx="20" transform="rotate(45 130 130)" fill="white" opacity="0.12" />
-          <rect x="110" y="110" width="40" height="40" rx="10" transform="rotate(45 130 130)" fill="white" opacity="0.15" />
-          <circle cx="50" cy="150" r="18" fill="white" opacity="0.1" />
-          <circle cx="160" cy="40" r="14" fill="white" opacity="0.1" />
-        </svg>
-      ),
-    };
-  }
-
-  // 4. BCA
-  if (query.includes("bca")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#0066B3] via-[#004E8C] to-[#003366]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-lg bg-amber-400/90 text-amber-950 flex items-center justify-center shadow-xs border border-amber-200">
-          <div className="w-4 h-3 rounded-[3px] border border-amber-900/60 flex flex-col justify-between p-0.5">
-            <div className="h-[1px] bg-amber-900/60 w-full" />
-            <div className="h-[1px] bg-amber-900/60 w-full" />
-          </div>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <path d="M30 200 C80 140, 120 170, 200 110" stroke="white" strokeWidth="18" opacity="0.12" />
-          <path d="M70 200 C110 150, 150 170, 200 140" stroke="white" strokeWidth="12" opacity="0.1" />
-          <circle cx="160" cy="160" r="70" stroke="white" strokeWidth="2" opacity="0.15" />
-        </svg>
-      ),
-    };
-  }
-
-  // 5. Bank Jago
-  if (query.includes("jago")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#FFD25A] via-[#FFBE1A] to-[#F5A600]",
-      textColor: "text-[#18181B]",
-      subTextColor: "text-stone-900/80",
-      badgeBg: "bg-black/10 text-stone-900 border-black/10",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-black/10 flex items-center justify-center text-[#1A1A1A] shadow-2xs">
-          <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-            <path d="M12 2L14 8L20 8L15 12L17 18L12 14L7 18L9 12L4 8L10 8Z" />
-          </svg>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="200" height="200" viewBox="0 0 200 200" fill="none">
-          <circle cx="100" cy="100" r="16" fill="#1A1A1A" opacity="0.8" />
-          <path d="M100 100 L115 15 L85 15 Z" fill="#1A1A1A" opacity="0.75" />
-          <path d="M100 100 L185 85 L185 115 Z" fill="#1A1A1A" opacity="0.75" />
-          <path d="M100 100 L85 185 L115 185 Z" fill="#1A1A1A" opacity="0.75" />
-          <path d="M100 100 L15 115 L15 85 Z" fill="#1A1A1A" opacity="0.75" />
-          <path d="M100 100 L160 40 L140 20 Z" fill="#1A1A1A" opacity="0.55" />
-          <path d="M100 100 L160 160 L140 180 Z" fill="#1A1A1A" opacity="0.55" />
-          <path d="M100 100 L40 160 L20 140 Z" fill="#1A1A1A" opacity="0.55" />
-          <path d="M100 100 L40 40 L60 20 Z" fill="#1A1A1A" opacity="0.55" />
-        </svg>
-      ),
-    };
-  }
-
-  // 6. Mandiri
-  if (query.includes("mandiri") || query.includes("livin")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#0D3680] via-[#082663] to-[#04173F]",
-      textColor: "text-white",
-      subTextColor: "text-amber-200/90",
-      badgeBg: "bg-amber-400/20 text-amber-300 border-amber-400/30",
-      emblem: (
-        <div className="w-7 h-7 rounded-lg bg-amber-400/90 text-amber-950 flex items-center justify-center shadow-xs border border-amber-200">
-          <div className="w-4 h-3 rounded-[3px] border border-amber-900/60 flex flex-col justify-between p-0.5">
-            <div className="h-[1px] bg-amber-900/60 w-full" />
-            <div className="h-[1px] bg-amber-900/60 w-full" />
-          </div>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <path d="M20 180 C80 100, 140 120, 200 50" stroke="#FFC107" strokeWidth="14" opacity="0.2" />
-          <path d="M60 200 C110 130, 160 140, 200 90" stroke="#FFC107" strokeWidth="8" opacity="0.15" />
-          <circle cx="160" cy="160" r="60" stroke="white" strokeWidth="2" opacity="0.1" />
-        </svg>
-      ),
-    };
-  }
-
-  // 7. GoPay
-  if (query.includes("gopay") || query.includes("goto")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#00C22B] via-[#00AA13] to-[#007D0E]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-white shadow-2xs backdrop-blur-xs">
-          <div className="w-4 h-4 rounded-full border-2 border-white flex items-center justify-center">
-            <div className="w-1.5 h-1.5 rounded-full bg-white" />
-          </div>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <circle cx="160" cy="160" r="110" stroke="white" strokeWidth="2.5" opacity="0.12" />
-          <circle cx="160" cy="160" r="80" stroke="white" strokeWidth="2.5" opacity="0.16" />
-          <circle cx="160" cy="160" r="50" stroke="white" strokeWidth="2.5" opacity="0.2" />
-          <circle cx="160" cy="160" r="20" fill="white" opacity="0.25" />
-        </svg>
-      ),
-    };
-  }
-
-  // 8. DANA
-  if (query.includes("dana")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#1195F5] via-[#108EE9] to-[#0A6EC2]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-white shadow-2xs backdrop-blur-xs">
-          <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-          </svg>
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <path d="M0 150 C60 100, 100 180, 200 120" stroke="white" strokeWidth="16" opacity="0.12" />
-          <path d="M0 110 C70 70, 120 140, 200 80" stroke="white" strokeWidth="10" opacity="0.1" />
-          <circle cx="150" cy="150" r="60" stroke="white" strokeWidth="2" opacity="0.1" />
-        </svg>
-      ),
-    };
-  }
-
-  // 9. Tunai / Cash
-  if (query.includes("cash") || query.includes("tunai")) {
-    return {
-      bgStyle: "bg-gradient-to-br from-[#10B981] via-[#059669] to-[#047857]",
-      textColor: "text-white",
-      subTextColor: "text-white/85",
-      badgeBg: "bg-white/20 text-white border-white/20",
-      emblem: (
-        <div className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center text-white shadow-2xs backdrop-blur-xs font-bold text-xs">
-          Rp
-        </div>
-      ),
-      patternSvg: (
-        <svg width="220" height="220" viewBox="0 0 200 200" fill="none">
-          <rect x="70" y="70" width="100" height="70" rx="10" stroke="white" strokeWidth="2" opacity="0.2" />
-          <circle cx="120" cy="105" r="20" stroke="white" strokeWidth="2" opacity="0.2" />
-          <path d="M0 160 C50 130, 100 180, 200 140" stroke="white" strokeWidth="8" opacity="0.15" />
-        </svg>
-      ),
-    };
-  }
-
-  // Default fallback (Kuning Pastel Elegan)
-  return {
-    bgStyle: "bg-[#FAD170]",
-    textColor: "text-[#18181B]",
-    subTextColor: "text-stone-900",
-    badgeBg: "bg-black/10 text-stone-900 border-black/10",
-    emblem: (
-      <div className="w-7 h-7 rounded-full bg-black/10 flex items-center justify-center text-[#1A1A1A] shadow-2xs">
-        <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-          <path d="M12 2L14 8L20 8L15 12L17 18L12 14L7 18L9 12L4 8L10 8Z" />
-        </svg>
-      </div>
-    ),
-    patternSvg: (
-      <svg width="170" height="170" viewBox="0 0 200 200" fill="none">
-        <circle cx="100" cy="100" r="16" fill="#1A1A1A" opacity="0.85" />
-        <path d="M100 100 L115 15 L85 15 Z" fill="#1A1A1A" opacity="0.8" />
-        <path d="M100 100 L185 85 L185 115 Z" fill="#1A1A1A" opacity="0.8" />
-        <path d="M100 100 L85 185 L115 185 Z" fill="#1A1A1A" opacity="0.8" />
-        <path d="M100 100 L15 115 L15 85 Z" fill="#1A1A1A" opacity="0.8" />
-        <path d="M100 100 L160 40 L140 20 Z" fill="#1A1A1A" opacity="0.6" />
-        <path d="M100 100 L160 160 L140 180 Z" fill="#1A1A1A" opacity="0.6" />
-        <path d="M100 100 L40 160 L20 140 Z" fill="#1A1A1A" opacity="0.6" />
-        <path d="M100 100 L40 40 L60 20 Z" fill="#1A1A1A" opacity="0.6" />
-      </svg>
-    ),
-  };
-}
+// Bank card theme resolver is now centralized in @/components/ui/bank-card-theme
 
 interface DeckCardProps {
   item: {
@@ -461,8 +205,9 @@ function DeckCard({
             frontFlipped ? "pointer-events-none opacity-0" : "opacity-100"
           )}
         >
-          <div className="absolute right-0 bottom-0 pointer-events-none opacity-40 translate-x-3 translate-y-3">
-            {theme.patternSvg}
+          {/* Full-bleed physical card artwork */}
+          <div className="absolute inset-0 w-full h-full pointer-events-none">
+            {theme.cardArtwork}
           </div>
 
           <div className="relative z-10 flex items-center justify-between gap-2">
@@ -483,7 +228,7 @@ function DeckCard({
                       e.stopPropagation();
                       onEdit(item.id);
                     }}
-                    className="text-[10px] font-semibold opacity-85 hover:opacity-100 flex items-center gap-1 bg-black/15 dark:bg-white/15 hover:bg-black/25 dark:hover:bg-white/25 px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
+                    className="text-[10px] font-semibold opacity-90 hover:opacity-100 flex items-center gap-1 bg-black/25 hover:bg-black/40 text-white px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
                     title="Edit Rekening"
                   >
                     <PencilLine className="w-2.5 h-2.5" /> Edit
@@ -495,33 +240,40 @@ function DeckCard({
                       e.stopPropagation();
                       onFlip();
                     }}
-                    className="text-[10px] font-semibold opacity-80 hover:opacity-100 flex items-center gap-1 bg-black/10 dark:bg-white/10 hover:bg-black/20 px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
+                    className="text-[10px] font-semibold opacity-85 hover:opacity-100 flex items-center gap-1 bg-black/20 hover:bg-black/35 text-white px-2 py-0.5 rounded-full backdrop-blur-xs transition-all cursor-pointer whitespace-nowrap"
                     title="Balik Kartu"
                   >
                     <RotateCw className="w-2.5 h-2.5" /> Flip
                   </button>
                 </>
               )}
-              {theme.emblem}
             </div>
           </div>
 
-          <div className="relative z-10 my-3 sm:my-3.5">
-            <span className="text-2xl sm:text-3xl xl:text-4xl font-black tracking-tight tabular-nums block leading-tight">
+          <div className="relative z-10 my-2 flex items-center justify-between gap-3">
+            <span className="text-2xl sm:text-3xl xl:text-[32px] font-black tracking-tight tabular-nums block leading-tight drop-shadow-2xs">
               {item.currencySymbol === "Rp"
                 ? formatCurrency(item.rawBalance)
                 : `${item.currencySymbol}${item.balanceDisplay}`}
             </span>
+            <CardHardwareStrip
+              chipStyle={theme.chipStyle}
+              hasContactless={theme.hasContactless}
+              darkInk={theme.id === "default" || theme.id === "mandiri"}
+            />
           </div>
 
           <div className="relative z-10 flex items-center justify-between gap-2 pt-1">
-            <div className={cn("flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold", theme.subTextColor)}>
-              <span className="text-lg leading-none">•</span>
-              <span>{item.accountNumber}</span>
+            <div className="flex items-center gap-2">
+              <div className={cn("flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold drop-shadow-2xs", theme.subTextColor)}>
+                <span className="text-lg leading-none">•</span>
+                <span>{item.accountNumber}</span>
+              </div>
+              <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono tracking-wider border backdrop-blur-xs", theme.badgeBg)}>
+                {item.expiry}
+              </span>
             </div>
-            <span className={cn("px-3 py-1 rounded-full text-[11px] font-bold font-mono tracking-wider border shadow-2xs", theme.badgeBg)}>
-              {item.expiry}
-            </span>
+            <div className="shrink-0">{theme.networkMark}</div>
           </div>
         </div>
 
@@ -1003,22 +755,47 @@ export function LeftColumnBento({
           }}
           className="w-full rounded-3xl bg-[#D8F5A2] text-[#18181B] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between min-h-[145px] shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-pointer border border-black/[0.03]"
         >
-          {/* Pojok Atas: Badge Total Kiri vs Tombol Bulat Panah Kanan */}
-          <div className="flex items-center justify-between relative z-10">
-            <span className="px-3 py-1 rounded-full bg-white/85 text-[11px] font-bold text-stone-900 tracking-tight shadow-2xs">
-              {bankAccounts && bankAccounts.length > 0
-                ? `${bankAccounts.length} Rekening Aktif`
-                : "Total Saldo"}
-            </span>
-            <TactileIconBadge size="sm" shape="circle" variant="white" className="bg-white/90 text-stone-800 font-bold transition-transform group-hover:scale-105">
+          <EditorialCornerBackdrop
+            variant="dashboard-growth"
+            shape="arch"
+            className="w-32 sm:w-40 rounded-l-[80px] bg-[#E8F9C2]/90 dark:bg-[#E8F9C2]/90 ring-black/[0.04]"
+            imageClassName="scale-95 translate-x-0 p-2 opacity-90 dark:mix-blend-multiply"
+          />
+          {/* Pojok Atas: Badge Total + Logo Rekening di Kiri vs Tombol Bulat Panah Kanan */}
+          <div className="flex items-center justify-between relative z-10 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="px-3 py-1 rounded-full bg-white/85 text-[11px] font-bold text-stone-900 tracking-tight shadow-2xs shrink-0">
+                {bankAccounts && bankAccounts.length > 0
+                  ? `${bankAccounts.length} Rekening Aktif`
+                  : "Total Saldo"}
+              </span>
+              {bankAccounts && bankAccounts.length > 0 && (
+                <div className="flex items-center -space-x-1.5">
+                  {bankAccounts.slice(0, 3).map((acc, idx) => (
+                    <div
+                      key={acc.id || idx}
+                      className="w-6 h-6 rounded-full bg-white border-2 border-white shadow-xs flex items-center justify-center overflow-hidden text-[10px]"
+                      title={acc.name}
+                    >
+                      {acc.logo?.startsWith("/") ? (
+                        <img src={resolveLogoUrl(acc.logo)} alt={acc.name} width={24} height={24} loading="lazy" decoding="async" className="w-full h-full object-contain" />
+                      ) : (
+                        <span>{acc.logo || "🏦"}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <TactileIconBadge size="sm" shape="circle" variant="white" className="bg-white/90 text-stone-800 font-bold transition-transform group-hover:scale-105 shrink-0">
               <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
             </TactileIconBadge>
           </div>
 
-          {/* Pojok Bawah: Saldo Tebal + % Pertumbuhan di Kiri vs Logo Rekening di Kanan */}
-          <div className="flex items-end justify-between relative z-10 mt-3.5">
+          {/* Pojok Bawah: Saldo Tebal + % Pertumbuhan di Kiri (aman dari arch kanan) */}
+          <div className="flex items-end justify-between relative z-10 mt-3.5 pr-28 sm:pr-36">
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-[#18181B] tracking-tight tabular-nums leading-tight">
+              <div className="text-[clamp(1.4rem,6vw,1.875rem)] font-black text-[#18181B] tracking-tight tabular-nums whitespace-nowrap leading-tight">
                 {formatCurrency(totalBalance)}
               </div>
               <p className="text-xs font-bold text-stone-700 mt-1">
@@ -1026,29 +803,6 @@ export function LeftColumnBento({
                   ? `Pertumbuhan ${summary.balanceGrowth > 0 ? "+" : ""}${summary.balanceGrowth.toFixed(1)}%`
                   : "Total Saldo Bersih"}
               </p>
-            </div>
-
-            {/* Deretan Logo Bank/Dompet yang Terhubung */}
-            <div className="flex items-center -space-x-1.5 pb-0.5">
-              {bankAccounts && bankAccounts.length > 0 ? (
-                bankAccounts.slice(0, 3).map((acc, idx) => (
-                  <div
-                    key={acc.id || idx}
-                    className="w-6 h-6 rounded-full bg-white border-2 border-white shadow-xs flex items-center justify-center overflow-hidden text-[10px]"
-                    title={acc.name}
-                  >
-                    {acc.logo?.startsWith("/") ? (
-                      <img src={resolveLogoUrl(acc.logo)} alt={acc.name} width={24} height={24} loading="lazy" decoding="async" className="w-full h-full object-contain" />
-                    ) : (
-                      <span>{acc.logo || "🏦"}</span>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <span className="w-6 h-6 rounded-full bg-[#1A1A1A] text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-xs">
-                  Rp
-                </span>
-              )}
             </div>
           </div>
         </div>

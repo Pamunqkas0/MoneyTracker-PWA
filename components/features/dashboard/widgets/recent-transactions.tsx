@@ -17,6 +17,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { removeTransaction } from "@/app/actions";
 import { AppPagination } from "@/components/ui/app-pagination";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { SavOrIllustration } from "@/components/ui/illustrations";
 import type { TransactionType } from "@/lib/types";
 import type { TransactionRow, BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
@@ -123,10 +124,11 @@ export function RecentTransactions({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="flex flex-col items-center justify-center py-16 gap-2.5 text-[var(--muted-foreground)] text-center"
+                    className="flex flex-col items-center justify-center py-10 gap-2 text-[var(--muted-foreground)] text-center"
                   >
-                    <Inbox className="h-9 w-9 opacity-25" />
-                    <p className="text-xs font-medium">Tidak ada transaksi ditemukan</p>
+                    <SavOrIllustration variant="empty-transactions" size="sm" />
+                    <p className="text-xs font-bold text-[var(--foreground)]">Tidak ada transaksi ditemukan</p>
+                    <p className="text-[11px] text-[var(--muted-foreground)]">Coba ubah kata kunci pencarian atau filter kategori.</p>
                   </motion.div>
                 ) : (
                   paginated.map((tx, i) => {

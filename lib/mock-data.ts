@@ -85,7 +85,7 @@ export const BANK_PRESETS: BankPreset[] = [
   { id: "jago", name: "Jago", fullName: "Bank Jago", type: "bank", color: "#FFC107", logo: "/logos/BankJago.webp", gradient: ["#FFC107", "#E0A800"] },
   { id: "seabank", name: "SeaBank", fullName: "Sea Bank Indonesia", type: "bank", color: "#FF5722", logo: "/logos/SeaBank.webp", gradient: ["#FF5722", "#CC4419"] },
   { id: "krom", name: "Krom", fullName: "Krom Bank Indonesia", type: "bank", color: "#6200EE", logo: "/logos/Krom.webp", gradient: ["#6200EE", "#3700B3"] },
-  { id: "superbank", name: "Superbank", fullName: "Superbank Indonesia", type: "bank", color: "#8E24AA", logo: "/logos/SuperBank.webp", gradient: ["#8E24AA", "#5C1371"] },
+  { id: "superbank", name: "Superbank", fullName: "Superbank Indonesia", type: "bank", color: "#00B14F", logo: "/logos/SuperBank.webp", gradient: ["#00B14F", "#006B2E"] },
   { id: "bri", name: "BRI", fullName: "Bank Rakyat Indonesia", type: "bank", color: "#005BAC", logo: "/logos/BRI.webp", gradient: ["#005BAC", "#003F7A"] },
   { id: "bni", name: "BNI", fullName: "Bank Negara Indonesia", type: "bank", color: "#FF6600", logo: "/logos/BNI.webp", gradient: ["#FF6600", "#CC5200"] },
   { id: "cimb", name: "CIMB", fullName: "CIMB Niaga", type: "bank", color: "#C8102E", logo: "/logos/CIMB.webp", gradient: ["#C8102E", "#960C22"] },

@@ -13,9 +13,9 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
-import { m, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { applyDeficitBudgetAdjustment } from "@/app/actions/deficit-recovery";
-import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { TactileIconBadge, type TactileIconVariant } from "@/components/ui/tactile-icon-badge";
 import {
   Dialog,
   DialogContent,
@@ -59,27 +59,38 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
 
   const periodLabel = `${MONTH_NAMES[plan.previousMonth]} ${plan.previousYear}`;
   const flexible = plan.flexibleBudget;
-  const recommendations = [
+  const recommendations: Array<{
+    badgeVariant: TactileIconVariant;
+    icon: React.ReactNode;
+    title: string;
+    description: string;
+  }> = [
     {
-      icon: <ShoppingBag className="h-5 w-5" aria-hidden="true" />,
+      badgeVariant: "coral",
+      icon: <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />,
       title: flexible ? `Pangkas ${flexible.label}` : "Pangkas pos fleksibel",
       description: flexible
-        ? `Hemat ${formatCurrency(flexible.reductionAmount)} dari budget.`
+        ? `Hemat ${formatCurrency(flexible.reductionAmount)} dari budget bulan ini.`
         : "Belum ada kategori fleksibel yang bisa dikurangi.",
     },
     {
-      icon: <CalendarDays className="h-5 w-5" aria-hidden="true" />,
+      badgeVariant: "yellow",
+      icon: <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />,
       title: "Batas harian",
-      description: `Sisihkan ${formatCurrency(plan.dailyRecoveryTarget)} per hari.`,
+      description: `Sisihkan ${formatCurrency(plan.dailyRecoveryTarget)} per hari agar arus kas kembali positif.`,
     },
     {
-      icon: <PiggyBank className="h-5 w-5" aria-hidden="true" />,
+      badgeVariant: "lime",
+      icon: <PiggyBank className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />,
       title: "Tinjau tabungan",
       description: plan.savingsGoal
         ? `Tunda ${formatCurrency(plan.savingsGoal.suggestedAmount)} ke ${plan.savingsGoal.name}.`
         : "Tinjau setoran sukarela bulan ini.",
     },
   ];
+
+  const currentStrategy = recommendations[activeRecommendation] ?? recommendations[0];
+  const clampedPercent = Math.max(0, Math.min(100, plan.recoveryPercent));
 
   const moveRecommendation = (direction: -1 | 1) => {
     setActiveRecommendation((current) =>
@@ -115,180 +126,177 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
     <>
       <section
         aria-labelledby="deficit-recovery-title"
-        className="relative w-full rounded-[28px] border border-black/[0.03] bg-white p-5 shadow-xs dark:border-white/[0.06] dark:bg-[#1C1E23] sm:rounded-[32px] sm:p-6"
+        className="relative w-full rounded-[28px] sm:rounded-[32px] border border-[var(--card-border)] bg-[var(--surface-card)] p-5 sm:p-6 shadow-xs flex flex-col gap-4 transition-colors"
       >
-        <div className="flex items-center gap-3 sm:gap-4">
-          <TactileIconBadge size="md" variant="peach" className="h-11 w-11 sm:h-12 sm:w-12">
-            <ShieldAlert className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-          </TactileIconBadge>
-          <div className="min-w-0 flex-1">
-            <h2 id="deficit-recovery-title" className="text-base font-black tracking-tight text-[#18181B] dark:text-white sm:text-lg">
-              Rencana pemulihan
-            </h2>
+        {/* 1. Compact Header Row */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <TactileIconBadge size="md" variant="coral" shape="squircle">
+              <ShieldAlert className="h-5 w-5 stroke-[2.2]" aria-hidden="true" />
+            </TactileIconBadge>
+            <div className="min-w-0">
+              <h2
+                id="deficit-recovery-title"
+                className="text-base sm:text-lg font-black tracking-tight text-[var(--foreground)] leading-tight"
+              >
+                Rencana pemulihan
+              </h2>
+              <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[#C23B16] dark:text-[#FFA88C] tabular-nums leading-snug">
+                {periodLabel} • Defisit {formatCurrency(plan.deficitAmount)}
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={dismiss}
             aria-label="Sembunyikan rekomendasi defisit bulan ini"
-            className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-black/[0.04] hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85024] active:scale-95 dark:text-stone-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] active:scale-95 cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4 stroke-[2.2]" />
           </button>
         </div>
 
-        <div className="mt-3">
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-rose-100 px-3 py-1 text-[11px] font-extrabold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 sm:text-xs">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" aria-hidden="true" />
-            <span>{periodLabel}: defisit {formatCurrency(plan.deficitAmount)}</span>
-          </span>
-          <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300 sm:text-sm">
-            Tiga langkah untuk pulihkan arus kas.
-          </p>
-        </div>
-
-        {prefersReducedMotion ? (
-          <div className="mt-5 flex flex-col gap-2.5 sm:mt-6">
-            {recommendations.map((recommendation, index) => (
-              <article key={recommendation.title} className="flex items-start gap-3 rounded-2xl border border-black/[0.03] bg-[#FAF9F6] p-3 dark:border-white/[0.06] dark:bg-[#252830] sm:p-4">
-                <TactileIconBadge size="sm" variant="peach" shape="squircle" className="rounded-xl">
-                  {recommendation.icon}
-                </TactileIconBadge>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold text-stone-500 dark:text-stone-400">Strategi {index + 1}</p>
-                  <h3 className="mt-0.5 text-sm font-extrabold leading-snug text-[#18181B] dark:text-white">{recommendation.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">{recommendation.description}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-5 sm:mt-6">
-            <div className="relative h-[152px] overflow-hidden px-1 pt-1 sm:h-[144px]" aria-live="polite">
-              {recommendations.map((recommendation, index) => {
-                const rawDistance = (index - activeRecommendation + recommendations.length) % recommendations.length;
-                const distance = rawDistance > recommendations.length / 2
-                  ? rawDistance - recommendations.length
-                  : rawDistance;
-                const depth = Math.abs(distance);
-
+        {/* 2. Nested Warm Inset Strategy Panel */}
+        <div className="rounded-[22px] bg-[var(--surface-inset)] border border-[var(--card-border)] p-4 flex flex-col gap-3">
+          {/* Stepper Pills + Prev/Next Controls */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0" role="tablist" aria-label="Pilih strategi pemulihan">
+              {recommendations.map((rec, index) => {
+                const isActive = index === activeRecommendation;
                 return (
-                  <m.article
-                    key={recommendation.title}
-                    aria-hidden={distance !== 0}
-                    initial={false}
-                    animate={{
-                      x: distance * 12,
-                      y: depth * 8,
-                      rotate: distance * 3,
-                      scale: 1 - depth * 0.035,
-                      opacity: depth === 0 ? 1 : 0.66,
-                    }}
-                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                    style={{ zIndex: recommendations.length - depth }}
-                    className="absolute inset-x-1 top-1 grid min-h-[124px] grid-cols-[40px_minmax(0,1fr)] content-start gap-x-3 gap-y-2 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(9,9,11,0.04)] dark:border-white/[0.08] dark:bg-[#252830] sm:min-h-[120px] sm:p-4"
+                  <button
+                    key={rec.title}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Langkah ${index + 1}: ${rec.title}`}
+                    onClick={() => setActiveRecommendation(index)}
+                    className={
+                      isActive
+                        ? "h-7 px-3 rounded-full bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer"
+                        : "h-7 w-7 rounded-full bg-[var(--surface-card)] text-[var(--muted-foreground)] text-[11px] font-bold hover:text-[var(--foreground)] border border-[var(--card-border)] flex items-center justify-center transition-all cursor-pointer"
+                    }
                   >
-                    {depth === 0 ? (
-                      <>
-                        <TactileIconBadge size="md" variant="peach">
-                          {recommendation.icon}
-                        </TactileIconBadge>
-                        <div className="min-w-0 self-center">
-                          <p className="text-[11px] font-bold text-stone-500 dark:text-stone-400">Strategi {index + 1} dari {recommendations.length}</p>
-                          <h3 className="mt-1 text-sm font-extrabold leading-snug text-[#18181B] dark:text-white sm:text-base">{recommendation.title}</h3>
-                        </div>
-                        <p className="col-span-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300 sm:text-sm">{recommendation.description}</p>
-                      </>
-                    ) : (
-                      <TactileIconBadge size="md" variant="peach">
-                        {recommendation.icon}
-                      </TactileIconBadge>
-                    )}
-                  </m.article>
+                    {isActive ? `Langkah ${index + 1}` : index + 1}
+                  </button>
                 );
               })}
             </div>
-            <div className="mt-3 flex items-center justify-between">
-              <p className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                {activeRecommendation + 1} / {recommendations.length}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => moveRecommendation(-1)}
-                  aria-label="Lihat strategi sebelumnya"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.06] bg-white text-stone-700 transition-colors hover:bg-[#F7F4EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85024] dark:border-white/[0.08] dark:bg-[#252830] dark:text-stone-200 dark:hover:bg-[#2B2E35]"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveRecommendation(1)}
-                  aria-label="Lihat strategi berikutnya"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.06] bg-white text-stone-700 transition-colors hover:bg-[#F7F4EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85024] dark:border-white/[0.08] dark:bg-[#252830] dark:text-stone-200 dark:hover:bg-[#2B2E35]"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => moveRecommendation(-1)}
+                aria-label="Lihat strategi sebelumnya"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-card)] border border-[var(--card-border)] text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => moveRecommendation(1)}
+                aria-label="Lihat strategi berikutnya"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-card)] border border-[var(--card-border)] text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] cursor-pointer"
+              >
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-        )}
 
-        <div className="mt-5 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-3 text-xs font-semibold text-stone-600 dark:text-stone-300">
+          {/* Active Strategy Content */}
+          <div className="min-h-[64px]" aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              <m.article
+                key={activeRecommendation}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="flex items-start gap-3"
+              >
+                <TactileIconBadge size="md" variant={currentStrategy.badgeVariant} shape="squircle">
+                  {currentStrategy.icon}
+                </TactileIconBadge>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-extrabold text-[var(--foreground)] leading-snug">
+                    {currentStrategy.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                    {currentStrategy.description}
+                  </p>
+                </div>
+              </m.article>
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* 3. Recovery Progress (SavOr Signature Progress Bar with 2px Ink Divider) */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <span className="block font-extrabold text-[#18181B] dark:text-white">Pemulihan bulan ini</span>
-              <span className="mt-0.5 block font-medium text-stone-500 dark:text-stone-400">
-                {formatCurrency(plan.recoveredAmount)} dari {formatCurrency(plan.deficitAmount)}
+              <span className="block text-[11px] font-semibold text-[var(--muted-foreground)]">
+                Pemulihan bulan ini
               </span>
+              <p className="mt-0.5 text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums truncate">
+                {formatCurrency(plan.recoveredAmount)}{" "}
+                <span className="font-semibold text-[var(--muted-foreground)]">
+                  / {formatCurrency(plan.deficitAmount)}
+                </span>
+              </p>
             </div>
-            <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold tabular-nums text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <span className="shrink-0 rounded-full bg-[#D8F5A2] dark:bg-[#1B3610] px-2.5 py-0.5 text-xs font-black tabular-nums text-[#166534] dark:text-[#D8F5A2]">
               {plan.recoveryPercent}%
             </span>
           </div>
+
           <div
-            className="h-2.5 overflow-hidden rounded-full bg-rose-100 dark:bg-rose-950/70"
+            className="flex items-center gap-1.5 w-full h-3"
             role="progressbar"
             aria-label="Progres pemulihan defisit"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={plan.recoveryPercent}
+            aria-valuenow={clampedPercent}
           >
-            <div
-              className="h-full rounded-full bg-[#E85024] transition-[width] duration-500"
-              style={{ width: `${plan.recoveryPercent}%` }}
-            />
+            {clampedPercent > 0 && (
+              <div
+                className="h-full rounded-full bg-[#E85024] transition-[width] duration-500"
+                style={{ width: `${clampedPercent}%` }}
+              />
+            )}
+            <div className="w-[2px] h-full rounded-full bg-[#1A1A1A] dark:bg-[#F5F3EE] shrink-0" />
+            <div className="h-full flex-1 rounded-full bg-[var(--surface-muted)]" />
           </div>
         </div>
 
-        <div className="mt-5">
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            disabled={!flexible}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#E85024] px-5 py-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#d44319] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85024] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Terapkan penyesuaian budget <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+        {/* 4. Primary Action */}
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          disabled={!flexible}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#E85024] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-[#D44319] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85024] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        >
+          Terapkan penyesuaian budget
+        </button>
       </section>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent
           hideClose
           showHandle
-          className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[36px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 shadow-2xl max-w-lg w-full"
+          className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[32px] sm:rounded-[36px] bg-[var(--surface-card)] border border-[var(--card-border)] shadow-2xl max-w-lg w-full"
         >
           <DialogHeader className="p-5 pb-3 sm:p-6 sm:pb-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <TactileIconBadge size="md" variant="peach" className="h-11 w-11">
+                <TactileIconBadge size="md" variant="coral" className="h-11 w-11">
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                 </TactileIconBadge>
                 <div className="min-w-0">
-                  <DialogTitle className="text-base font-black tracking-tight text-[#18181B] dark:text-white sm:text-lg">
+                  <DialogTitle className="text-base font-black tracking-tight text-[var(--foreground)] sm:text-lg">
                     Terapkan penyesuaian?
                   </DialogTitle>
-                  <DialogDescription className="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
+                  <DialogDescription className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                     Limit budget {flexible?.label ?? "kategori"} akan dikurangi.
                   </DialogDescription>
                 </div>
@@ -298,7 +306,7 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
                 onClick={() => setConfirmOpen(false)}
                 disabled={isApplying}
                 aria-label="Tutup dialog"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-100/90 text-stone-600 transition-colors hover:bg-stone-200 hover:text-stone-900 disabled:opacity-50 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] disabled:opacity-50 cursor-pointer"
               >
                 <X className="h-4 w-4 stroke-[2.5]" />
               </button>
@@ -306,25 +314,25 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
           </DialogHeader>
 
           <div className="px-5 py-3 sm:px-6">
-            <div className="rounded-2xl border border-black/[0.04] bg-[#FAF9F6] p-4 dark:border-white/[0.06] dark:bg-[#252830]">
-              <p className="text-xs font-bold text-stone-500 dark:text-stone-400">{flexible?.label ?? "Kategori"}</p>
+            <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface-inset)] p-4">
+              <p className="text-xs font-bold text-[var(--muted-foreground)]">{flexible?.label ?? "Kategori"}</p>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400">Limit saat ini</p>
-                  <p className="truncate text-sm font-bold tabular-nums text-[#18181B] dark:text-white">
-                    {flexible ? formatCurrency(flexible.currentLimit) : "—"}
+                  <p className="text-[11px] font-medium text-[var(--muted-foreground)]">Limit saat ini</p>
+                  <p className="truncate text-sm font-bold tabular-nums text-[var(--foreground)]">
+                    {flexible ? formatCurrency(flexible.currentLimit) : "-"}
                   </p>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
                 <div className="min-w-0 text-right">
-                  <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400">Limit baru</p>
+                  <p className="text-[11px] font-medium text-[var(--muted-foreground)]">Limit baru</p>
                   <p className="truncate text-sm font-black tabular-nums text-[#E85024]">
-                    {flexible ? formatCurrency(flexible.proposedLimit) : "—"}
+                    {flexible ? formatCurrency(flexible.proposedLimit) : "-"}
                   </p>
                 </div>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+            <p className="mt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
               Hanya limit budget yang berubah; transaksi dan saldo tetap.
             </p>
             {error && <p role="alert" className="mt-3 text-sm font-semibold text-rose-600">{error}</p>}
@@ -335,7 +343,7 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
               type="button"
               onClick={() => setConfirmOpen(false)}
               disabled={isApplying}
-              className="min-h-11 rounded-full border border-black/[0.06] bg-white px-5 text-sm font-bold text-stone-700 transition-colors hover:bg-stone-50 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#252830] dark:text-slate-200 dark:hover:bg-slate-800"
+              className="min-h-11 rounded-full border border-[var(--card-border)] bg-[var(--surface-card)] px-5 text-sm font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] disabled:opacity-60 cursor-pointer"
             >
               Batal
             </button>
@@ -343,9 +351,9 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
               type="button"
               onClick={applyAdjustment}
               disabled={isApplying || !flexible}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#E85024] px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d44319] disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#E85024] px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#D44319] disabled:opacity-60 cursor-pointer"
             >
-              {isApplying ? "Menerapkan…" : <><Check className="h-4 w-4" /> Terapkan limit</>}
+              {isApplying ? "Menerapkan..." : <><Check className="h-4 w-4" /> Terapkan limit</>}
             </button>
           </DialogFooter>
         </DialogContent>
@@ -353,4 +361,3 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
     </>
   );
 }
-

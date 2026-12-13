@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { TactileIconBadge, type TactileIconVariant } from "@/components/ui/tactile-icon-badge";
+import { SavOrIllustration, EditorialCornerBackdrop } from "@/components/ui/illustrations";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -292,7 +293,7 @@ export function BudgetClient({
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-6xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-5 pb-24 sm:p-7 sm:pb-24 md:p-8 md:pb-24 lg:pb-8 shadow-xs flex flex-col gap-6"
+        className="w-full max-w-6xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-5 sm:p-7 md:p-8 shadow-xs flex flex-col gap-6"
       >
         <div className="hidden lg:block">
           <DashboardHeader
@@ -307,52 +308,51 @@ export function BudgetClient({
         {/* ── 2. SAVINGS HERO + PROGRESS ── */}
         <div className="relative isolate overflow-hidden rounded-[30px] sm:rounded-[36px] border border-orange-200/60 dark:border-slate-700 bg-gradient-to-br from-[#FFF0C2] via-[#FFE0D1] to-[#FFF9EF] dark:from-slate-800 dark:via-slate-800 dark:to-[#202b3c] p-5 sm:p-7 md:p-8 shadow-lg shadow-orange-900/5">
           <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/50 blur-3xl dark:bg-brand-orange/10" />
-          <PiggyBank aria-hidden="true" className="pointer-events-none absolute -right-4 top-2 h-28 w-28 rotate-12 text-[#E85024]/10 sm:right-4 sm:top-4 sm:h-40 sm:w-40 dark:text-white/5" />
-          <div className="relative z-10 flex flex-col gap-1">
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-xl sm:text-2xl font-black text-[#18181B] dark:text-slate-100 tracking-tight">
-              Tabungan
-            </h2>
 
-            {/* Timeframe / Filter Selector Pill */}
-            <div className="flex w-full items-center bg-surface-muted/80 dark:bg-slate-800/80 p-1 rounded-full border border-black/[0.03] dark:border-slate-700/60 text-xs font-medium sm:w-auto">
-              {(["Semua", "Aktif", "Tercapai"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setSelectedTimeframe(tab)}
-                  className={cn(
-                    "flex-1 px-3 py-1.5 rounded-full transition-all cursor-pointer font-bold text-[11px] sm:flex-none sm:py-1 sm:text-xs",
-                    selectedTimeframe === tab
-                      ? "bg-[#C93D14] text-white shadow-xs"
-                      : "text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white"
-                  )}
-                >
-                  {tab}
-                </button>
-              ))}
+          <div className="relative z-10 flex flex-col gap-2">
+            {/* Row 1: Title on Left + Compact Filter Pill on Right (SavOr reference proportions) */}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg sm:text-2xl font-black text-[#18181B] dark:text-slate-100 tracking-tight shrink-0">
+                Tabungan
+              </h2>
+
+              <div className="flex items-center bg-white/75 dark:bg-slate-800/80 p-1 rounded-full border border-black/[0.04] dark:border-slate-700/60 shadow-2xs shrink-0">
+                {(["Semua", "Aktif", "Tercapai"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSelectedTimeframe(tab)}
+                    className={cn(
+                      "px-2.5 sm:px-3.5 py-1 rounded-full transition-all cursor-pointer font-bold text-[11px] sm:text-xs whitespace-nowrap",
+                      selectedTimeframe === tab
+                        ? "bg-[#C93D14] text-white shadow-xs"
+                        : "text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-white"
+                    )}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 2: Full-Width Big Amount in Rupiah (1 single crisp line) */}
+            <div className="mt-1">
+              <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#18181B] dark:text-slate-100 tracking-tight tabular-nums whitespace-nowrap block leading-tight">
+                {formatCurrency(totalSavings)}
+              </span>
+              {/* Progress Subtext */}
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 flex-wrap">
+                <div className="flex items-center gap-1">
+                  <TrendingUp className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>{overallProgressPct}%</span>
+                </div>
+                <span className="text-stone-300 dark:text-slate-600">&bull;</span>
+                <span className="text-stone-600 dark:text-slate-400 font-semibold">
+                  Target: {formatCurrency(totalTargetSavings, true)} ({savingsGoals.length} Impian)
+                </span>
+              </div>
             </div>
           </div>
-
-          {/* Big Amount in Rupiah */}
-          <div className="my-1">
-            <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#18181B] dark:text-slate-100 tracking-tight tabular-nums block leading-tight">
-              {formatCurrency(totalSavings)}
-            </span>
-          </div>
-
-          {/* Progress Subtext */}
-          <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 flex-wrap">
-            <div className="flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>{overallProgressPct}%</span>
-            </div>
-            <span className="text-stone-300 dark:text-slate-600">&bull;</span>
-            <span className="text-stone-600 dark:text-slate-400 font-semibold">
-              Target: {formatCurrency(totalTargetSavings, true)} ({savingsGoals.length} Impian)
-            </span>
-          </div>
-        </div>
 
         {/* ── 3. GOAL SQUIRCLE CHIPS & SPECTRUM PROGRESS BAR ── */}
         <div className="relative z-10 mt-4 flex flex-col gap-3 border-t border-orange-900/10 pt-4 dark:border-white/10">
@@ -599,16 +599,16 @@ export function BudgetClient({
           {/* Goal Cards Grid / List */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 pt-0.5">
             {filteredGoals.length === 0 ? (
-              <div className="col-span-full flex flex-col items-center justify-center py-7 rounded-3xl bg-surface-muted/30 dark:bg-slate-800/40 border border-stone-200/50 dark:border-slate-700/60 text-center px-4">
-                <PiggyBank className="h-7 w-7 text-stone-300 dark:text-slate-600 mb-1.5" />
-                <p className="text-xs font-bold text-[#18181B] dark:text-slate-100">Belum Ada Target</p>
-                <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-0.5">
-                  Mulai rencanakan tabungan Anda.
+              <div className="col-span-full flex flex-col items-center justify-center py-7 rounded-3xl bg-[var(--surface-inset)] border border-[var(--card-border)] text-center px-4 gap-2">
+                <SavOrIllustration variant="empty-savings" size="sm" />
+                <p className="text-xs font-bold text-[var(--foreground)]">Belum Ada Target</p>
+                <p className="text-[11px] text-[var(--muted-foreground)] max-w-[220px]">
+                  Mulai rencanakan target tabungan pertama Anda agar progresnya terpantau jelas.
                 </p>
                 <button
                   type="button"
                   onClick={openAddGoalDialog}
-                  className="mt-2.5 px-3.5 py-1.5 rounded-full bg-[#E85024] hover:bg-[#d44319] text-white text-xs font-bold cursor-pointer"
+                  className="mt-1 px-4 py-1.5 rounded-full bg-[#E85024] hover:bg-[#d44319] text-white text-xs font-bold cursor-pointer transition-colors"
                 >
                   + Target Baru
                 </button>
@@ -742,15 +742,15 @@ export function BudgetClient({
           {/* Budget Items List */}
           <div className={cn(initialBudgets.length === 0 ? "block" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5")}>
             {initialBudgets.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 rounded-3xl bg-surface-muted/30 dark:bg-slate-800/40 border border-stone-200/50 dark:border-slate-700/60 text-center px-4">
-                <Target className="h-8 w-8 text-stone-300 dark:text-slate-600 mb-2" />
-                <p className="text-xs font-bold text-[#18181B] dark:text-slate-100">Belum Ada Batas Anggaran</p>
-                <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-0.5">
-                  Buat limit pengeluaran bulanan pertama Anda.
+              <div className="flex flex-col items-center justify-center py-8 rounded-3xl bg-[var(--surface-inset)] border border-[var(--card-border)] text-center px-4 gap-2">
+                <SavOrIllustration variant="empty-bills" size="sm" />
+                <p className="text-xs font-bold text-[var(--foreground)]">Belum Ada Batas Anggaran</p>
+                <p className="text-[11px] text-[var(--muted-foreground)] max-w-[230px]">
+                  Buat limit pengeluaran bulanan pertama Anda agar arus kas tetap terkendali.
                 </p>
                 <Button
                   onClick={handleOpenAddBudget}
-                  className="mt-3 h-8 rounded-full bg-[#C93D14] hover:bg-[#B2330E] text-white text-xs font-bold"
+                  className="mt-1 h-8 rounded-full bg-[#E85024] hover:bg-[#d44319] text-white text-xs font-bold"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />
                   Atur Limit

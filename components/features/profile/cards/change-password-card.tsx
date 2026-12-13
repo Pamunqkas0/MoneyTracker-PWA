@@ -48,8 +48,8 @@ export function ChangePasswordCard({ userEmail }: { userEmail: string }) {
           <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100">
             Atur Ulang Password Login
           </h3>
-          <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-            Buat password baru tanpa perlu mengingat password lama (tersedia karena sesi Anda terverifikasi).
+          <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+            Perbarui password akun Anda
           </p>
         </div>
       </div>

@@ -114,7 +114,7 @@ export function PasskeySettingsCard() {
         <div>
           <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100">Face ID / Passkey</h3>
           <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-            Jadikan Face ID sebagai opsi login utama tanpa menghapus login password
+            Login cepat pakai Face ID atau biometrik
           </p>
         </div>
       </div>

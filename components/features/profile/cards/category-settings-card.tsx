@@ -112,16 +112,25 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
   return (
     <>
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 md:p-6 border border-black/[0.03] dark:border-slate-800 shadow-xs flex flex-col gap-4 transition-colors">
-        <div className="flex items-center gap-3">
-          <TactileIconBadge size="sm" variant="yellow">
-            <Tags className="h-5 w-5 stroke-[2.2]" />
-          </TactileIconBadge>
-          <div>
-            <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100">Kelola Kategori Kustom</h3>
-            <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-              Edit atau hapus kategori kustom tambahan Anda
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <TactileIconBadge size="sm" variant="yellow">
+              <Tags className="h-5 w-5 stroke-[2.2]" />
+            </TactileIconBadge>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100">
+                Kelola Kategori Kustom
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                Ubah atau hapus kategori kustom
+              </p>
+            </div>
           </div>
+          {userCategories.length > 0 && (
+            <span className="shrink-0 rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[11px] font-bold tabular-nums text-[var(--muted-foreground)]">
+              {userCategories.length}
+            </span>
+          )}
         </div>
 
         <div className="pt-1 space-y-3">
@@ -137,55 +146,65 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
               <p className="text-xs font-medium">Belum ada kategori kustom tambahan</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {userCategories.map((category) => (
-                <div
-                  key={category.id}
-                  className="flex items-center justify-between p-2.5 sm:p-3 rounded-2xl bg-surface-muted/40 dark:bg-slate-800/60 hover:bg-surface-muted/70 dark:hover:bg-slate-800 transition-all border border-black/[0.02] dark:border-white/[0.04]"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-700 shadow-2xs">
-                      <AnimatedEmoji emoji={category.emoji} size={20} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-xs font-bold text-[#18181B] dark:text-slate-100 truncate leading-tight">
-                        {category.name}
-                      </h4>
-                      <span
-                        className={cn(
-                          "text-[9px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 uppercase tracking-wider",
-                          category.type === "income"
-                            ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
-                            : "bg-[#FDD5C1] dark:bg-rose-950/60 text-rose-950 dark:text-rose-200"
-                        )}
-                      >
-                        {category.type === "income" ? "Pemasukan" : "Pengeluaran"}
-                      </span>
-                    </div>
-                  </div>
+            <div className="relative">
+              <div className="max-h-[340px] sm:max-h-[380px] overflow-y-auto scrollbar-thin overscroll-contain pr-1 pb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {userCategories.map((category) => (
+                    <div
+                      key={category.id}
+                      className="flex items-center justify-between p-2.5 sm:p-3 rounded-2xl bg-surface-muted/40 dark:bg-slate-800/60 hover:bg-surface-muted/70 dark:hover:bg-slate-800 transition-all border border-black/[0.02] dark:border-white/[0.04]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-700 shadow-2xs">
+                          <AnimatedEmoji emoji={category.emoji} size={20} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-xs font-bold text-[#18181B] dark:text-slate-100 truncate leading-tight">
+                            {category.name}
+                          </h4>
+                          <span
+                            className={cn(
+                              "text-[9px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 uppercase tracking-wider",
+                              category.type === "income"
+                                ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                                : "bg-[#FDD5C1] dark:bg-rose-950/60 text-rose-950 dark:text-rose-200"
+                            )}
+                          >
+                            {category.type === "income" ? "Pemasukan" : "Pengeluaran"}
+                          </span>
+                        </div>
+                      </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-slate-700 transition-all cursor-pointer"
-                      onClick={() => handleEditClick(category)}
-                      disabled={isLoading}
-                      title="Edit Kategori"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-all cursor-pointer"
-                      onClick={() => handleDelete(category)}
-                      disabled={isLoading}
-                      title="Hapus Kategori"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-slate-700 transition-all cursor-pointer"
+                          onClick={() => handleEditClick(category)}
+                          disabled={isLoading}
+                          title="Edit Kategori"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-all cursor-pointer"
+                          onClick={() => handleDelete(category)}
+                          disabled={isLoading}
+                          title="Hapus Kategori"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+              {userCategories.length > 5 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white dark:from-slate-900 to-transparent rounded-b-2xl"
+                />
+              )}
             </div>
           )}
         </div>

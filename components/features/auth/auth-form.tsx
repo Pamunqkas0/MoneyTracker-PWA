@@ -134,8 +134,24 @@ export function AuthForm({
   const passwordsMismatch = hasTypedConfirm && newPassword !== confirmPassword;
 
   return (
-    <Card className="w-full max-w-md rounded-[32px] border-black/[0.04] bg-white/95 shadow-xl shadow-stone-900/10 dark:border-slate-800 dark:bg-slate-900/95">
-      <CardHeader className="space-y-6 p-6 pb-0 sm:p-8 sm:pb-0">
+    <Card className="relative overflow-hidden w-full max-w-md rounded-[32px] border-black/[0.04] bg-white/95 shadow-xl shadow-stone-900/10 dark:border-slate-800 dark:bg-slate-900/95">
+      {/* Integrated editorial corner illustration behind header */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-7 -top-7 z-0 h-44 w-44 sm:h-48 sm:w-48 rounded-full overflow-hidden bg-[#F5F1E8] dark:bg-[#232938] ring-1 ring-black/[0.04] dark:ring-white/[0.06]"
+      >
+        <img
+          src="/illustrations/welcome-savor.webp"
+          alt=""
+          width={256}
+          height={256}
+          loading="eager"
+          decoding="async"
+          className="h-full w-full object-contain scale-95 translate-y-3 -translate-x-2 mix-blend-multiply dark:mix-blend-normal dark:opacity-90"
+        />
+      </div>
+
+      <CardHeader className="relative z-10 space-y-5 p-6 pb-0 sm:p-8 sm:pb-0">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF7A45] to-[#E85024] text-white shadow-md shadow-brand-orange/20">
             <PiggyBank className="h-5 w-5" />
@@ -144,13 +160,13 @@ export function AuthForm({
             Sav<span className="text-brand-orange">O</span>r
           </span>
         </div>
-        <div>
+        <div className="pr-24 sm:pr-28">
           <CardTitle className="text-2xl font-black tracking-tight">{titleText}</CardTitle>
           <CardDescription className="mt-1 text-sm">{descriptionText}</CardDescription>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5 p-6 pt-5 sm:p-8 sm:pt-6">
+      <CardContent className="relative z-10 space-y-5 p-6 pt-5 sm:p-8 sm:pt-6">
         {(mode === "login" || mode === "register") && (
           <div className="grid grid-cols-2 rounded-2xl border border-black/[0.04] bg-surface-muted/70 p-1 dark:border-slate-700 dark:bg-slate-800/70">
             <button

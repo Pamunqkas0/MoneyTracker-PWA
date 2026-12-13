@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/utils";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { UpcomingBillsBento } from "@/components/features/dashboard/bento/upcoming-bills-bento";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { SavOrIllustration } from "@/components/ui/illustrations";
 
 interface MiddleColumnBentoProps {
   summary?: FinancialSummary;
@@ -312,9 +313,21 @@ export function MiddleColumnBento({
             })}
           </div>
         ) : (
-          <p className="text-sm font-medium text-stone-500 dark:text-stone-400">
-            Belum ada target tabungan.
-          </p>
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--card-border)] bg-[var(--surface-inset)] px-4 py-5 text-center gap-2">
+            <SavOrIllustration variant="empty-savings" size="sm" />
+            <p className="text-xs font-bold text-[var(--foreground)]">
+              Belum ada target tabungan
+            </p>
+            <p className="text-[11px] text-[var(--muted-foreground)] max-w-[220px]">
+              Buat target pertama agar progres tabungan Anda terpantau di sini.
+            </p>
+            <Link
+              href="/dashboard/budget"
+              className="mt-1 inline-flex items-center justify-center rounded-full bg-[var(--brand-dark)] px-3.5 py-1.5 text-[11px] font-bold text-[var(--brand-dark-foreground)] transition-opacity hover:opacity-90"
+            >
+              Buat Target
+            </Link>
+          </div>
         )}
       </section>
 

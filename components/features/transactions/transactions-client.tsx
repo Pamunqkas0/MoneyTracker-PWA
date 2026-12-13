@@ -60,6 +60,7 @@ import { AppTopHeader } from "@/components/layout/app-top-header";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { AppPagination } from "@/components/ui/app-pagination";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { SavOrIllustration, EditorialCornerBackdrop } from "@/components/ui/illustrations";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import {
   Dialog,
@@ -143,6 +144,7 @@ export function TransactionsClient({
   const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "amount_desc" | "amount_asc">("date_desc");
   const [page, setPage] = useState(1);
   const [chartMode, setChartMode] = useState<"net" | "flow">("net");
+  const [selectedChartDay, setSelectedChartDay] = useState<number | null>(null);
   
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<TransactionRow | null>(null);
@@ -360,7 +362,7 @@ export function TransactionsClient({
       dPath += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
     }
 
-    const area = `${dPath} L ${points[points.length - 1].x} ${height + 20} L ${points[0].x} ${height + 20} Z`;
+    const area = `${dPath} L ${points[points.length - 1].x} 120 L ${points[0].x} 120 Z`;
 
     return {
       path: dPath,
@@ -513,7 +515,7 @@ export function TransactionsClient({
         initial={{ opacity: 0.98, y: 0 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.1, ease: "easeOut" }}
-        className="w-full max-w-xl md:max-w-2xl lg:max-w-7xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-4 pb-24 sm:p-7 sm:pb-24 md:p-8 md:pb-24 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
+        className="w-full max-w-xl md:max-w-2xl lg:max-w-7xl rounded-[32px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 p-4 sm:p-7 md:p-8 lg:p-10 shadow-xs flex flex-col gap-5 sm:gap-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
       >
         <div className="hidden lg:block lg:col-span-12">
           <DashboardHeader
@@ -642,75 +644,129 @@ export function TransactionsClient({
             3. HERO BENTO: SALDO KAS BERSIH (REAL METRICS)
            ══════════════════════════════════════════════════════════ */}
         <section className="relative overflow-hidden rounded-3xl bg-white p-4 shadow-xs border border-black/[0.03] flex flex-col gap-4 transition-colors dark:bg-[#1C1E23] dark:border-white/[0.06] sm:p-6">
-          {/* Top Row: Label vs Savings Rate Badge */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-              Saldo Kas Bersih
-            </span>
-            <div
-              className={cn(
-                "font-bold text-xs px-3 py-1 rounded-full flex items-center gap-1.5 border shrink-0 whitespace-nowrap",
-                stats.net >= 0
-                  ? "bg-[#ECFDC5] border-[#D8F5A2]/70 dark:bg-emerald-950/50 dark:border-emerald-800/50 text-[#166534] dark:text-emerald-200"
-                  : "bg-[#FFE2D9] border-[#FDD5C1]/70 dark:bg-rose-950/50 dark:border-rose-800/50 text-[#E85024] dark:text-rose-200"
-              )}
-            >
-              {stats.net >= 0 ? (
-                <TrendingUp className="w-3.5 h-3.5 stroke-[2.5]" />
-              ) : (
-                <TrendingDown className="w-3.5 h-3.5 stroke-[2.5]" />
-              )}
-              <span>
-                {stats.savingsRate >= 0 ? `+${stats.savingsRate}%` : `${stats.savingsRate}%`} Tabungan
+          {/* Top Hero: Left Metrics + Right Squircle Illustration (Zero Overlap) */}
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                Saldo Kas Bersih
               </span>
-            </div>
-          </div>
-
-          {/* Nominal Utama */}
-          <div className="my-0.5">
-            <h2 className="text-[clamp(1.65rem,7vw,2.25rem)] lg:text-5xl font-black text-[#18181B] dark:text-white tracking-tight tabular-nums break-words">
-              {stats.net >= 0 ? "+" : ""}{formatCurrency(stats.net, false)}
-            </h2>
-          </div>
-
-          {/* Dual Mini Summary Cards (Grid 2 Kolom) */}
-          <div className="grid grid-cols-2 gap-3">
-            {/* Pemasukan */}
-            <div className="min-w-0 min-h-[124px] sm:min-h-[156px] rounded-2xl border border-[#D8F5A2]/45 bg-[#F7FBEF] p-3 flex flex-col justify-between gap-3 dark:border-emerald-800/40 dark:bg-emerald-950/20 sm:p-5 sm:gap-4">
-              <div className="flex items-center gap-2 text-stone-900 dark:text-slate-100">
-                <TactileIconBadge size="sm" shape="circle" variant="lime">
-                  <TrendingUp className="w-4 h-4 stroke-[2.25]" />
-                </TactileIconBadge>
-                <span className="text-[11px] sm:text-sm font-medium leading-tight">Pemasukan</span>
-              </div>
-              <div>
-                <p className="text-[clamp(0.78rem,3.7vw,1.25rem)] font-bold text-[#18181B] dark:text-white tabular-nums whitespace-nowrap tracking-tight">
-                  {formatCurrency(stats.income, false)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] font-medium leading-tight text-stone-500 dark:text-stone-400 mt-1">
-                  {stats.hasIncome ? "Dana kas masuk" : "Belum ada pemasukan"}
-                </p>
+              <h2 className="text-[clamp(1.35rem,5.8vw,2.15rem)] lg:text-4xl font-black text-[#18181B] dark:text-white tracking-tight tabular-nums whitespace-nowrap leading-tight">
+                {stats.net >= 0 ? "+" : ""}{formatCurrency(stats.net, false)}
+              </h2>
+              <div className="pt-0.5">
+                <div
+                  className={cn(
+                    "font-bold text-[11px] px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 border whitespace-nowrap",
+                    stats.net >= 0
+                      ? "bg-[#ECFDC5] border-[#D8F5A2]/70 dark:bg-emerald-950/50 dark:border-emerald-800/50 text-[#166534] dark:text-emerald-200"
+                      : "bg-[#FFE2D9] border-[#FDD5C1]/70 dark:bg-rose-950/50 dark:border-rose-800/50 text-[#E85024] dark:text-rose-200"
+                  )}
+                >
+                  {stats.net >= 0 ? (
+                    <TrendingUp className="w-3 h-3 stroke-[2.5]" />
+                  ) : (
+                    <TrendingDown className="w-3 h-3 stroke-[2.5]" />
+                  )}
+                  <span>
+                    {stats.savingsRate >= 0 ? `+${stats.savingsRate}%` : `${stats.savingsRate}%`} Tabungan
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Pengeluaran */}
-            <div className="min-w-0 min-h-[124px] sm:min-h-[156px] rounded-2xl border border-[#FDD5C1]/55 bg-[#FFF5F0] p-3 flex flex-col justify-between gap-3 dark:border-rose-800/40 dark:bg-rose-950/20 sm:p-5 sm:gap-4">
-              <div className="flex items-center gap-2 text-stone-900 dark:text-slate-100">
-                <TactileIconBadge size="sm" shape="circle" variant="peach">
-                  <TrendingDown className="w-4 h-4 stroke-[2.25] text-[#E85024]" />
-                </TactileIconBadge>
-                <span className="text-[11px] sm:text-sm font-medium leading-tight">Pengeluaran</span>
-              </div>
-              <div>
-                <p className="text-[clamp(0.78rem,3.7vw,1.25rem)] font-bold text-[#18181B] dark:text-white tabular-nums whitespace-nowrap tracking-tight">
-                  {formatCurrency(stats.expense, false)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] font-medium leading-tight text-stone-500 dark:text-stone-400 mt-1">
-                  {stats.hasExpense ? "Total belanja & biaya" : "Belum ada pengeluaran"}
-                </p>
-              </div>
+            {/* Tilted Editorial Squircle Illustration */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-[26px] -rotate-3 overflow-hidden bg-[#F5F1E8] dark:bg-[#232938] ring-1 ring-black/[0.04] dark:ring-white/[0.08] p-1"
+            >
+              <img
+                src="/illustrations/empty-transactions.webp"
+                alt=""
+                width={160}
+                height={160}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-contain rotate-3 mix-blend-multiply dark:mix-blend-normal"
+              />
             </div>
           </div>
+
+          {/* Dual Mini Summary Cards (SavOr Dual Metric Style with Real Cashflow Ratio) */}
+          {(() => {
+            const totalFlow = stats.income + stats.expense;
+            const incomePct = totalFlow > 0 ? Math.round((stats.income / totalFlow) * 100) : 0;
+            const expensePct = totalFlow > 0 ? Math.round((stats.expense / totalFlow) * 100) : 0;
+
+            return (
+              <div className="relative z-10 grid grid-cols-2 gap-3">
+                {/* Pemasukan */}
+                <div className="min-w-0 rounded-[22px] border border-[#D8F5A2]/70 bg-[#F4FCE6] p-3.5 sm:p-4 flex flex-col justify-between gap-3 dark:border-emerald-800/40 dark:bg-[#1B3610]/45 transition-colors">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <TactileIconBadge size="sm" shape="circle" variant="lime">
+                      <TrendingUp className="w-4 h-4 stroke-[2.25]" />
+                    </TactileIconBadge>
+                    <span className="rounded-full bg-[#D8F5A2] dark:bg-[#1B3610] px-2 py-0.5 text-[10px] font-black tabular-nums text-[#166534] dark:text-[#D8F5A2]">
+                      {incomePct}%
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+                      Pemasukan
+                    </span>
+                    <p className="mt-0.5 text-[clamp(0.85rem,3.9vw,1.25rem)] font-black text-[#18181B] dark:text-white tabular-nums whitespace-nowrap tracking-tight leading-tight">
+                      {formatCurrency(stats.income, false)}
+                    </p>
+                  </div>
+
+                  {/* SavOr Progress Bar with 2px Ink Divider */}
+                  <div className="flex items-center gap-1 w-full h-2.5" aria-hidden="true">
+                    {incomePct > 0 && (
+                      <div
+                        className="h-full rounded-full bg-[#7BD93A] transition-[width] duration-500"
+                        style={{ width: `${incomePct}%` }}
+                      />
+                    )}
+                    <div className="w-[2px] h-full rounded-full bg-[#1A1A1A] dark:bg-[#F5F3EE] shrink-0" />
+                    <div className="h-full flex-1 rounded-full bg-black/[0.06] dark:bg-white/10" />
+                  </div>
+                </div>
+
+                {/* Pengeluaran */}
+                <div className="min-w-0 rounded-[22px] border border-[#F5D5BE]/80 bg-[#FFF3EE] p-3.5 sm:p-4 flex flex-col justify-between gap-3 dark:border-orange-900/40 dark:bg-[#3B2118]/45 transition-colors">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <TactileIconBadge size="sm" shape="circle" variant="peach">
+                      <TrendingDown className="w-4 h-4 stroke-[2.25] text-[#E85024] dark:text-[#FFA88C]" />
+                    </TactileIconBadge>
+                    <span className="rounded-full bg-[#F5D5BE] dark:bg-[#3B2118] px-2 py-0.5 text-[10px] font-black tabular-nums text-[#9A3412] dark:text-[#FCD5C5]">
+                      {expensePct}%
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+                      Pengeluaran
+                    </span>
+                    <p className="mt-0.5 text-[clamp(0.85rem,3.9vw,1.25rem)] font-black text-[#18181B] dark:text-white tabular-nums whitespace-nowrap tracking-tight leading-tight">
+                      {formatCurrency(stats.expense, false)}
+                    </p>
+                  </div>
+
+                  {/* SavOr Progress Bar with 2px Ink Divider */}
+                  <div className="flex items-center gap-1 w-full h-2.5" aria-hidden="true">
+                    {expensePct > 0 && (
+                      <div
+                        className="h-full rounded-full bg-[#E85024] transition-[width] duration-500"
+                        style={{ width: `${expensePct}%` }}
+                      />
+                    )}
+                    <div className="w-[2px] h-full rounded-full bg-[#1A1A1A] dark:bg-[#F5F3EE] shrink-0" />
+                    <div className="h-full flex-1 rounded-full bg-black/[0.06] dark:bg-white/10" />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Bottom Footer */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/[0.04] dark:border-white/[0.06] text-xs">
@@ -729,164 +785,269 @@ export function TransactionsClient({
         </section>
 
         {/* ══════════════════════════════════════════════════════════
-            4. BENTO CARD: ARUS KAS KUMULATIF (REAL DATA SPARKLINE)
+            4. BENTO CARD: ARUS KAS KUMULATIF (SAVOr EDITORIAL INTERACTIVE CHART)
            ══════════════════════════════════════════════════════════ */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 p-4 sm:p-6 border border-stone-200/80 dark:border-slate-700/70 shadow-sm flex flex-col gap-3 transition-colors relative overflow-hidden">
-          {/* Header Bar */}
-          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h3 className="text-sm sm:text-base font-semibold text-[#18181B] dark:text-white tracking-tight">
-                  Arus Kas Kumulatif
-                </h3>
-                <span className="text-stone-500 dark:text-slate-400 text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0">
-                  {MONTHS[currentMonth]?.label?.slice(0, 3)}
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-500 dark:text-slate-400 font-normal mt-0.5 truncate">
-                Perubahan saldo harian
-              </p>
-            </div>
+        {(() => {
+          const activePoint =
+            (selectedChartDay !== null
+              ? sparklineData.points.find((p) => p.day === selectedChartDay)
+              : null) ?? sparklineData.peakPoint;
+          const isWarmCoral = chartMode === "flow" || stats.net < 0;
+          const strokeHex = isWarmCoral ? "#E85024" : "#5BB82A";
+          const fillTopHex = isWarmCoral ? "#FF7A45" : "#8CE644";
+          const fillMidHex = isWarmCoral ? "#F5D5BE" : "#D8F5A2";
+          const dotAccentHex = isWarmCoral ? "#E85024" : "#8CE644";
 
-            {/* Switcher Pill: Net | Volume */}
-            <div className="bg-stone-100/80 dark:bg-slate-800 p-1 rounded-full text-xs font-medium flex items-center gap-1 border border-stone-200/60 dark:border-slate-700/60 w-full sm:w-auto sm:shrink-0">
-              <button
-                type="button"
-                onClick={() => setChartMode("net")}
-                className={cn(
-                  "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap",
-                  chartMode === "net"
-                    ? "bg-white dark:bg-slate-700 text-[#18181B] dark:text-white shadow-xs"
-                    : "text-stone-500 hover:text-stone-900 dark:text-slate-400"
-                )}
-              >
-                Net
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartMode("flow")}
-                className={cn(
-                  "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap",
-                  chartMode === "flow"
-                    ? "bg-white dark:bg-slate-700 text-[#18181B] dark:text-white shadow-xs"
-                    : "text-stone-500 hover:text-stone-900 dark:text-slate-400"
-                )}
-              >
-                Volume
-              </button>
-            </div>
-          </div>
+          return (
+            <section className="rounded-[28px] bg-[var(--surface-card)] p-4 sm:p-6 border border-[var(--card-border)] shadow-xs flex flex-col gap-3.5 transition-colors relative overflow-hidden">
+              {/* Header Bar: Full Unclipped Title + Compact SavOr Dark-Pill Switcher */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-black text-[var(--foreground)] tracking-tight leading-snug">
+                    Arus Kas Kumulatif
+                  </h3>
+                  <p className="text-[11px] text-[var(--muted-foreground)] font-medium mt-0.5 truncate">
+                    {chartMode === "net" ? "Saldo bersih harian" : "Volume harian"} · {MONTHS[currentMonth]?.label?.slice(0, 3)} {currentYear}
+                  </p>
+                </div>
 
-          {/* Area Sparkline Chart Container */}
-          <div className="w-full relative pt-7 pb-1 px-0.5">
-            {/* Interactive Peak Tooltip Pill (Clamped to avoid clipping on edges) */}
-            {hasLiveTransactions && (
-              <div
-                className="absolute z-20 -translate-x-1/2 -translate-y-1/2 bg-[#1A1A1A] text-white text-[10px] font-medium px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1.5 pointer-events-none select-none whitespace-nowrap"
-                style={{
-                  left: `${Math.max(22, Math.min(78, (sparklineData.peakPoint.x / 500) * 100))}%`,
-                  top: `${Math.max(24, sparklineData.peakPoint.y)}px`,
-                }}
-              >
-                  <span
+                {/* Compact Dark-Active Switcher Pill */}
+                <div className="bg-[var(--surface-inset)] p-0.5 sm:p-1 rounded-full border border-[var(--card-border)] flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChartMode("net");
+                      setSelectedChartDay(null);
+                    }}
                     className={cn(
-                      "w-1.5 h-1.5 rounded-full",
-                      stats.net >= 0 ? "bg-emerald-500" : "bg-[#E85024]"
+                      "px-2.5 sm:px-3 py-1 rounded-full text-[10.5px] sm:text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap",
+                      chartMode === "net"
+                        ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs"
+                        : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                     )}
-                  />
-                <span>
-                  {sparklineData.peakPoint.day} {MONTHS[currentMonth]?.label?.slice(0, 3)} · {sparklineData.peakPoint.val >= 0 ? "+" : "−"}{formatCurrency(Math.abs(sparklineData.peakPoint.val), true)}
-                </span>
+                  >
+                    Net
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChartMode("flow");
+                      setSelectedChartDay(null);
+                    }}
+                    className={cn(
+                      "px-2.5 sm:px-3 py-1 rounded-full text-[10.5px] sm:text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap",
+                      chartMode === "flow"
+                        ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs"
+                        : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                    )}
+                  >
+                    Volume
+                  </button>
+                </div>
               </div>
-            )}
 
-            <svg
-              viewBox="0 0 500 130"
-              preserveAspectRatio="none"
-              className="w-full h-32 sm:h-36 overflow-visible"
-            >
-              <defs>
-                <linearGradient id="stitchCoralGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={stats.net >= 0 ? "#16A34A" : "#E85024"} stopOpacity="0.18" />
-                  <stop offset="70%" stopColor={stats.net >= 0 ? "#16A34A" : "#E85024"} stopOpacity="0.04" />
-                  <stop offset="100%" stopColor={stats.net >= 0 ? "#16A34A" : "#E85024"} stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
+              {/* Warm Editorial Inset Chart Canvas */}
+              <div className="w-full relative rounded-[22px] bg-[var(--surface-inset)] border border-[var(--card-border)] pt-9 pb-3 px-3 sm:px-4">
+                {/* Interactive Floating SavOr Pill Tooltip */}
+                {hasLiveTransactions && (
+                  <div
+                    className="absolute z-20 -translate-x-1/2 -translate-y-1/2 bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] text-[10.5px] font-bold px-3 py-1 rounded-full shadow-sm flex items-center gap-1.5 pointer-events-none select-none whitespace-nowrap tabular-nums transition-all duration-200"
+                    style={{
+                      left: `${Math.max(24, Math.min(76, (activePoint.x / 500) * 100))}%`,
+                      top: "20px",
+                    }}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: dotAccentHex }}
+                    />
+                    <span>
+                      {activePoint.day} {MONTHS[currentMonth]?.label?.slice(0, 3)} · {activePoint.val >= 0 ? "+" : "−"}{formatCurrency(Math.abs(activePoint.val), true)}
+                    </span>
+                  </div>
+                )}
 
-              {[24, 52, 80, 108].map((y) => (
-                <line
-                  key={y}
-                  x1="25"
-                  x2="475"
-                  y1={y}
-                  y2={y}
-                  stroke="currentColor"
-                  className="text-stone-200 dark:text-slate-700"
-                  strokeWidth="1"
-                  strokeOpacity="0.75"
-                />
-              ))}
+                {/* Chart Plot Box (SVG curve + perfectly round HTML overlay dot) */}
+                <div className="relative w-full h-32 sm:h-36">
+                  <svg
+                    viewBox="0 0 500 130"
+                    preserveAspectRatio="none"
+                    className="w-full h-full block"
+                  >
+                    <defs>
+                      <linearGradient id="savorChartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={fillTopHex} stopOpacity="0.42" />
+                        <stop offset="68%" stopColor={fillMidHex} stopOpacity="0.18" />
+                        <stop offset="100%" stopColor={fillMidHex} stopOpacity="0.0" />
+                      </linearGradient>
+                      <pattern
+                        id="savorEditorialStripes"
+                        width="10"
+                        height="10"
+                        patternUnits="userSpaceOnUse"
+                        patternTransform="rotate(35)"
+                      >
+                        <line
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="10"
+                          stroke={strokeHex}
+                          strokeWidth="1.2"
+                          strokeOpacity="0.12"
+                        />
+                      </pattern>
+                    </defs>
 
-              {hasLiveTransactions && sparklineData.peakPoint.val > 0 && (
-                <line
-                  x1={sparklineData.peakPoint.x}
-                  y1={sparklineData.peakPoint.y}
-                  x2={sparklineData.peakPoint.x}
-                  y2={125}
-                  stroke="#78716C"
-                  strokeWidth="1"
-                  strokeDasharray="3 4"
-                  strokeOpacity="0.65"
-                />
-              )}
+                    {/* Soft vertical guide rails at sampled days */}
+                    {sparklineData.points.map((pt) => (
+                      <line
+                        key={pt.day}
+                        x1={pt.x}
+                        x2={pt.x}
+                        y1={8}
+                        y2={120}
+                        stroke="currentColor"
+                        className="text-black/[0.05] dark:text-white/[0.06]"
+                        strokeWidth="1"
+                        strokeDasharray="3 4"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))}
 
-              {sparklineData.area && (
-                <path d={sparklineData.area} fill="url(#stitchCoralGrad)" />
-              )}
+                    {/* Layered gradient + subtle editorial stripe fill */}
+                    {sparklineData.area && (
+                      <>
+                        <path d={sparklineData.area} fill="url(#savorChartAreaGrad)" />
+                        <path d={sparklineData.area} fill="url(#savorEditorialStripes)" />
+                      </>
+                    )}
 
-              {sparklineData.path && (
-                <path
-                  d={sparklineData.path}
-                  fill="none"
-                  stroke={stats.net >= 0 ? "#16A34A" : "#E85024"}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
+                    {/* Subtle Ground Baseline */}
+                    <line
+                      x1="25"
+                      x2="475"
+                      y1="120"
+                      y2="120"
+                      stroke="currentColor"
+                      className="text-black/15 dark:text-white/15"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
 
-              {hasLiveTransactions && sparklineData.peakPoint.val > 0 && (
-                <circle
-                  cx={sparklineData.peakPoint.x}
-                  cy={sparklineData.peakPoint.y}
-                  r="4"
-                  fill={stats.net >= 0 ? "#16A34A" : "#E85024"}
-                  stroke="#FFFFFF"
-                  strokeWidth="2.5"
-                  className="drop-shadow-xs"
-                />
-              )}
-            </svg>
+                    {/* Active point vertical drop indicator */}
+                    {hasLiveTransactions && (
+                      <line
+                        x1={activePoint.x}
+                        y1={activePoint.y}
+                        x2={activePoint.x}
+                        y2={120}
+                        stroke="currentColor"
+                        className="text-[#18181B]/55 dark:text-[#F5F3EE]/55"
+                        strokeWidth="1.5"
+                        strokeDasharray="3 3"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )}
 
-            {/* Sumbu X Labels */}
-            <div className="flex items-center justify-between text-[10px] font-medium text-stone-600 dark:text-slate-300 px-2 mt-1">
-              {sparklineData.points.map((p, idx) => (
+                    {/* Uniform-thickness SavOr trend curve */}
+                    {sparklineData.path && (
+                      <path
+                        d={sparklineData.path}
+                        fill="none"
+                        stroke={strokeHex}
+                        strokeWidth="2.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )}
+                  </svg>
+
+                  {/* Perfectly round HTML Golden Coin Marker (never distorts on any viewport) */}
+                  {hasLiveTransactions && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#FAD170] border-2 border-[#18181B] ring-4 ring-[#FAD170]/35 shadow-xs transition-all duration-200"
+                      style={{
+                        left: `${(activePoint.x / 500) * 100}%`,
+                        top: `${(activePoint.y / 130) * 100}%`,
+                      }}
+                    />
+                  )}
+
+                  {/* Invisible full-height tap columns for effortless day scrubbing */}
+                  {hasLiveTransactions && (
+                    <div className="absolute inset-0 z-10 grid grid-cols-7">
+                      {sparklineData.points.map((pt) => (
+                        <button
+                          key={pt.day}
+                          type="button"
+                          aria-label={`Lihat tanggal ${pt.day}`}
+                          onClick={() => setSelectedChartDay(pt.day)}
+                          onMouseEnter={() => setSelectedChartDay(pt.day)}
+                          className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-none"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Interactive Clickable X-Axis Day Pills */}
+                <div className="flex items-center justify-between px-0.5 mt-1.5 tabular-nums">
+                  {sparklineData.points.map((p) => {
+                    const isSelected = hasLiveTransactions && p.day === activePoint.day;
+                    return (
+                      <button
+                        key={p.day}
+                        type="button"
+                        onClick={() => setSelectedChartDay(p.day)}
+                        className={cn(
+                          "px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
+                          isSelected
+                            ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs scale-105"
+                            : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                        )}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Compact Footer Metric Strip */}
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                <div className="min-w-0">
+                  <span className="text-[10px] font-semibold text-[var(--muted-foreground)] block">
+                    {selectedChartDay !== null
+                      ? `Tanggal ${activePoint.day} ${MONTHS[currentMonth]?.label?.slice(0, 3)}`
+                      : `Puncak ${hasLiveTransactions ? `${activePoint.day} ${MONTHS[currentMonth]?.label?.slice(0, 3)}` : "Bulan Ini"}`}
+                  </span>
+                  <span className="text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums">
+                    {hasLiveTransactions
+                      ? `${activePoint.val >= 0 ? "+" : "−"}${formatCurrency(Math.abs(activePoint.val), false)}`
+                      : "Rp 0"}
+                  </span>
+                </div>
+
                 <span
-                  key={idx}
                   className={cn(
-                    p.isPeak && hasLiveTransactions && sparklineData.peakPoint.val > 0
-                      ? stats.net >= 0
-                        ? "text-emerald-700 dark:text-emerald-400 font-semibold"
-                        : "text-[#E85024] font-semibold"
-                      : ""
+                    "shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold",
+                    chartMode === "flow"
+                      ? "bg-[#DCE2FA] dark:bg-[#1E2442] text-[#3730A3] dark:text-[#DCE2FA]"
+                      : stats.net >= 0
+                        ? "bg-[#D8F5A2] dark:bg-[#1B3610] text-[#166534] dark:text-[#D8F5A2]"
+                        : "bg-[#F5D5BE] dark:bg-[#3B2118] text-[#9A3412] dark:text-[#FCD5C5]"
                   )}
                 >
-                  {p.label}
+                  {chartMode === "flow" ? "Volume Harian" : stats.net >= 0 ? "Tren Positif" : "Perlu Kontrol"}
                 </span>
-              ))}
-            </div>
-          </div>
-        </section>
+              </div>
+            </section>
+          );
+        })()}
 
         {/* ══════════════════════════════════════════════════════════
             5. BENTO CARD: LAJU BAKAR HARIAN (REAL BURN RATE & CATEGORY SPLIT)
@@ -1061,18 +1222,16 @@ export function TransactionsClient({
            ══════════════════════════════════════════════════════════ */}
         <section className="flex flex-col gap-3.5 pt-1">
           {groupedDisplayTransactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-14 px-4 gap-3 bg-surface-muted/30 dark:bg-slate-800/40 border border-stone-200/60 dark:border-slate-700/60 rounded-3xl text-center shadow-xs">
-              <TactileIconBadge size="lg" shape="circle" variant="peach">
-                <FilterX className="w-6 h-6" />
-              </TactileIconBadge>
+            <div className="flex flex-col items-center justify-center py-12 px-5 gap-3 bg-[var(--surface-inset)] border border-[var(--card-border)] rounded-[28px] text-center">
+              <SavOrIllustration variant="empty-transactions" size="md" />
               <div className="max-w-xs">
-                <p className="font-bold text-sm text-[#18181B] dark:text-slate-100">
+                <p className="font-bold text-sm text-[var(--foreground)]">
                   {hasActiveFilters ? "Tidak Ada Transaksi Ditemukan" : "Belum Ada Transaksi"}
                 </p>
-                <p className="text-xs text-stone-500 dark:text-slate-400 mt-1">
+                <p className="text-xs text-[var(--muted-foreground)] mt-1">
                   {hasActiveFilters
-                    ? "Ubah kata kunci atau reset filter Anda."
-                    : `Belum ada catatan pada bulan ${MONTHS[currentMonth]?.label} ${currentYear}. Mulai catat transaksi sekarang.`}
+                    ? "Ubah kata kunci atau reset filter Anda untuk melihat catatan lain."
+                    : `Belum ada catatan pada bulan ${MONTHS[currentMonth]?.label} ${currentYear}. Mulai catat transaksi pertama Anda sekarang.`}
                 </p>
               </div>
               <div className="flex items-center gap-2 mt-2">

@@ -57,7 +57,7 @@ export function ThemeSettingsCard() {
         <div>
           <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-slate-100">Tampilan (Tema)</h3>
           <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-            Sesuaikan mode terang atau gelap sesuai kenyamanan Anda
+            Pilih mode terang, gelap, atau sistem
           </p>
         </div>
       </div>
