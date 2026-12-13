@@ -1,16 +1,25 @@
 import { createClient } from "@supabase/supabase-js";
 import { revalidateFinancePages } from "@/app/actions/_shared";
+import {
+  detectCanonicalBankFromText,
+  matchUserBankAccount,
+  isLikelySelfRecipient,
+} from "@/lib/bank-detection";
 
 export const runtime = "nodejs";
 
 type ParsedTransaction = {
   merchant_name: string;
   amount: number;
-  type: "expense" | "income";
+  type: "expense" | "income" | "transfer";
   category: string;
   date: string;
   notes: string;
   bank_name?: string;
+  destination_bank?: string;
+  destination_account_number?: string;
+  recipient_name?: string;
+  reference_number?: string;
 };
 
 const ALLOWED_CATEGORIES = new Set([
@@ -138,20 +147,33 @@ async function parseWithGemini(text: string | null, image: ReturnType<typeof ext
   if (!apiKey) throw new Error("GEMINI_API_KEY belum dikonfigurasi.");
 
   const today = new Date().toISOString().slice(0, 10);
-  const prompt = `Analisis teks OCR atau screenshot bukti pembayaran/struk/invoice/rincian transaksi berikut untuk diekstrak ke pencatatan keuangan.
+  const prompt = `Analisis teks OCR atau screenshot bukti pembayaran/transfer/struk/invoice/rincian transaksi berikut untuk diekstrak ke pencatatan keuangan.
 
 Aturan ekstraksi:
 1. "amount": Ambil nominal uang transaksi sebagai integer POSITIF dalam rupiah (tanpa titik/koma dan tanpa sen desimal).
-   - Contoh: "Rp50.000" -> 50000, "-Rp57.000,00" -> 57000, "Rp 25.000" -> 25000, "Rp 3,5 jt" -> 3500000.
+   - Contoh: "Rp50.000" -> 50000, "-Rp85.470,00" -> 85470, "Rp 25.000" -> 25000, "Rp 3,5 jt" -> 3500000.
    - Jika ada "Total", "Grand Total", "Total Pembayaran", atau "Jumlah", prioritaskan nilai "Total" atau "Jumlah" tersebut.
    - Struk atau halaman "Rincian transaksi" / "Detail Transaksi" dengan status "Selesai", "Transaksi berhasil", "Berhasil", atau "Sukses" ADALAH transaksi yang VALID, meskipun tanggalnya di masa lalu (bukan hari ini) dan meskipun nama merchant tidak tertulis di layar. JANGAN kembalikan 0 untuk rincian transaksi/struk seperti ini.
    - Jangan mengambil ID transaksi, Order ID, RRN, PAN, nomor referensi, tanggal, atau jam sebagai nominal.
-2. "merchant_name": Nama merchant/tujuan/toko (contoh: "PECEL LELE CAK HARRY", "Indomaret"). Jika nama merchant tidak terlihat di layar (misalnya hanya terlihat "Rincian transaksi" dan metode pembayaran "GoPay Saldo"), isi dengan "Transaksi <nama bank/e-wallet>" (contoh: "Transaksi GoPay") atau "Transaksi".
-3. "type": Gunakan "expense" untuk pembayaran/pembelian/transfer keluar (termasuk nominal bertanda minus atau pembayaran GoPay/QRIS), dan "income" hanya jika jelas uang masuk/top up masuk.
+2. "merchant_name": Nama merchant/tujuan/toko atau nama penerima transfer (contoh: "PECEL LELE CAK HARRY", "Indomaret", "Rohma Rifqi Pamungkas"). Jika tidak terlihat di layar, isi "Transaksi <nama bank>" atau "Transaksi".
+3. "type":
+   - Gunakan "income" jika jelas uang masuk (tanda "+Rp", "Dana Masuk", "Uang Masuk", "Transfer Masuk", "Top Up Berhasil", "Bunga Tabungan", "Cashback").
+   - Gunakan "transfer" jika ini adalah bukti transfer antar rekening/bank (ada bagian "Tujuan" + bank tujuan + "Metode Transfer: BI-Fast / Online / SKN" atau "Transfer Dana").
+   - Gunakan "expense" untuk pembayaran belanja/QRIS/tagihan/pembelian keluar.
 4. "category": Pilih satu dari: food, shopping, transport, bills, entertainment, health, education, other.
-5. "date": Tanggal transaksi pada struk dalam format YYYY-MM-DD (contoh: "06 Okt 2026" -> "2026-10-06", "10 Okt 2026" -> "2026-10-10"). Jika tidak ada tanggal, gunakan "${today}".
-6. "bank_name": Nama bank atau e-wallet sumber dana/metode pembayaran yang terlihat (contoh: "GoPay", "BRI", "BCA", "Mandiri", "DANA", "OVO", "ShopeePay", "Jago", "Blu", "SeaBank"). Jika tertulis "GoPay Saldo", isi "GoPay".
-7. "notes": Ringkasan singkat (misal metode pembayaran atau ID singkat), atau string kosong.
+5. "date": Tanggal transaksi pada struk dalam format YYYY-MM-DD (contoh: "11 Des 2026" -> "2026-12-11", "06 Okt 2026" -> "2026-10-06"). Jika tidak ada tanggal, gunakan "${today}".
+6. "bank_name": Nama bank/e-wallet SUMBER DANA (aplikasi yang menampilkan bukti transaksi ini), BUKAN bank tujuan dan BUKAN "Nama pengakuisisi" / acquirer QRIS!
+   - PENTING untuk Superbank: Aplikasi Superbank sering TIDAK menulis kata "Superbank", tetapi memiliki ciri khas: ikon centang bulat hijau lime cerah di atas, tombol "Share" hijau lime di bawah, "Sumber Dana: Tabungan Utama", dan kode referensi mengandung "FAMAIDJ1". Jika melihat ciri tersebut, WAJIB isi "bank_name": "Superbank".
+   - PENTING untuk Krom Bank: Aplikasi Krom sering TIDAK menulis kata "Krom", tetapi memiliki ciri khas: tampilan putih-navy dengan bagian "Ringkasan Transaksi", "Sumber dana: Tabungan Utama", "Nomor referensi", atau banner biru muda "Transaksi ini mendapat cashback". ABAIKAN "Nama pengakuisisi" (seperti "BANK BRI") karena itu bank merchant QRIS. Jika melihat ciri tersebut, WAJIB isi "bank_name": "Krom".
+   - PENTING untuk DANA: Jika terlihat "Saldo DANA", "ID DANA", atau tombol "BUAT PATUNGAN", isi "bank_name": "DANA". Jangan tertukar dengan frasa umum "Sumber Dana" atau "Transfer Dana".
+   - PENTING untuk ShopeePay: Jika terlihat header oranye "Rincian Pembayaran", "Lihat Bukti Transaksi yang Asli", "Total Penghematan", "Kamu Membayar", atau tombol oranye "Split Bill", WAJIB isi "bank_name": "ShopeePay" (dan tetap "expense" meskipun ada promo kecil "Cashback Rp5").
+   - PENTING untuk Bank Jago: Jika terlihat kode "JAGBIDJA" pada ID Transaksi, "Dari: Kantong Utama", tombol kuning "Bagikan" & "Ulangi Transaksi", atau tautan bergaris kuning "Saya Butuh Bantuan", WAJIB isi "bank_name": "Bank Jago" (jangan tertukar dengan tujuan seperti ShopeePay/BCA di bagian atas).
+   - Contoh lain: "BluBCA" (blu by BCA Digital), "SeaBank", "Bank Mandiri" (Livin'), "BCA", "BRI", "BNI", "GoPay", "OVO".
+7. "destination_bank": Jika transaksi berupa transfer, isi nama bank/e-wallet pada bagian "Tujuan" / "Penerima" (contoh: "blu by BCA Digital", "BCA", "SeaBank"). Jika bukan transfer, isi string kosong.
+8. "destination_account_number": Jika ada nomor rekening tujuan pada bagian "Tujuan" (contoh: "005290335590"), ekstrak angkanya saja. Jika tidak ada, isi string kosong.
+9. "recipient_name": Nama pemilik rekening tujuan jika terlihat (contoh: "Rohma Rifqi Pamungkas"), atau string kosong.
+10. "reference_number": Nomor Referensi / ID Transaksi jika terlihat (contoh: "20261211FAMAIDJ1010O0209992375"), atau string kosong.
+11. "notes": Ringkasan singkat (misal metode transfer BI-Fast / QRIS / ID singkat), atau string kosong.
 
 Teks OCR:\n${text ?? "(tidak ada)"}`;
   const parts: Array<Record<string, unknown>> = [{ text: prompt }];
@@ -172,7 +194,7 @@ Teks OCR:\n${text ?? "(tidak ada)"}`;
             properties: {
               merchant_name: { type: "STRING" },
               amount: { type: "NUMBER" },
-              type: { type: "STRING", enum: ["expense", "income"] },
+              type: { type: "STRING", enum: ["expense", "income", "transfer"] },
               category: {
                 type: "STRING",
                 enum: ["food", "shopping", "transport", "bills", "entertainment", "health", "education", "other"],
@@ -180,8 +202,24 @@ Teks OCR:\n${text ?? "(tidak ada)"}`;
               date: { type: "STRING" },
               notes: { type: "STRING" },
               bank_name: { type: "STRING" },
+              destination_bank: { type: "STRING" },
+              destination_account_number: { type: "STRING" },
+              recipient_name: { type: "STRING" },
+              reference_number: { type: "STRING" },
             },
-            required: ["merchant_name", "amount", "type", "category", "date", "notes", "bank_name"],
+            required: [
+              "merchant_name",
+              "amount",
+              "type",
+              "category",
+              "date",
+              "notes",
+              "bank_name",
+              "destination_bank",
+              "destination_account_number",
+              "recipient_name",
+              "reference_number",
+            ],
           },
         },
       }),
@@ -245,8 +283,21 @@ export async function POST(request: Request) {
     const date = typeof parsed.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
       ? parsed.date
       : new Date().toISOString().slice(0, 10);
-    const type = parsed.type === "income" ? "income" : "expense";
-    const bankHint = typeof parsed.bank_name === "string" ? parsed.bank_name.trim() : "";
+
+    const refNumber = typeof parsed.reference_number === "string" ? parsed.reference_number.trim() : "";
+    const destBankHint = typeof parsed.destination_bank === "string" ? parsed.destination_bank.trim() : "";
+    const destAccNum = typeof parsed.destination_account_number === "string" ? parsed.destination_account_number.trim() : "";
+    const recipientName = typeof parsed.recipient_name === "string" ? parsed.recipient_name.trim() : "";
+
+    // Deteksi bank sumber secara deterministik dari No. Referensi (mis. FAMAIDJ1 -> Superbank) atau heuristik OCR, lalu fallback ke Gemini bank_name
+    const refBankDetected = detectCanonicalBankFromText(`${refNumber} ${text}`);
+    const geminiBankHint = typeof parsed.bank_name === "string" ? parsed.bank_name.trim() : "";
+    const bankHint =
+      refBankDetected && (!geminiBankHint || detectCanonicalBankFromText(geminiBankHint) === detectCanonicalBankFromText(destBankHint))
+        ? refBankDetected
+        : geminiBankHint || refBankDetected || "";
+
+    const rawType = parsed.type === "income" ? "income" : parsed.type === "transfer" ? "transfer" : "expense";
     const merchant = typeof parsed.merchant_name === "string" && parsed.merchant_name.trim()
       ? parsed.merchant_name.trim().slice(0, 160)
       : bankHint
@@ -276,11 +327,14 @@ export async function POST(request: Request) {
         data: {
           merchant,
           amount,
+          type: rawType,
           formatted_amount: formattedAmount,
-          category: categorySlug,
+          category: rawType === "transfer" ? "transfer" : categorySlug,
           date,
           notes: typeof parsed.notes === "string" ? parsed.notes.trim().slice(0, 500) : null,
-          bank: typeof parsed.bank_name === "string" ? parsed.bank_name : null,
+          bank: bankHint || null,
+          destination_bank: destBankHint || null,
+          destination_account_number: destAccNum || null,
         },
       });
     }
@@ -290,39 +344,132 @@ export async function POST(request: Request) {
     if (!supabaseUrl || !serviceKey) return jsonError("Konfigurasi Supabase server belum lengkap.", 500);
     const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
-    const { data: accounts, error: accountError } = await supabase
-      .from("bank_accounts").select("id, name, bank_name, balance").eq("user_id", userId).order("created_at", { ascending: true });
+    const [{ data: accounts, error: accountError }, { data: profileData }] = await Promise.all([
+      supabase
+        .from("bank_accounts")
+        .select("id, name, bank_name, account_number, balance")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", userId)
+        .maybeSingle(),
+    ]);
     if (accountError) throw new Error("Gagal mengambil rekening pengguna.");
     if (!accounts?.length) return jsonError("Buat rekening atau dompet terlebih dahulu.", 422);
 
-    const detectedBank = typeof parsed.bank_name === "string" && parsed.bank_name.trim()
-      ? accounts.find((item) => `${item.name} ${item.bank_name}`.toLowerCase().includes(parsed.bank_name!.trim().toLowerCase()))
-      : undefined;
-    const account = detectedBank ?? accounts.find((item) => /utama|default|tunai|cash|dompet/i.test(item.name)) ?? accounts[0];
-    const { data: categories } = await supabase.from("categories").select("slug, name").eq("user_id", userId).eq("type", type);
-    const category = categories?.find((item) => item.slug.toLowerCase() === categorySlug)
-      ?? categories?.find((item) => /^(other|lainnya)$/.test(item.slug.toLowerCase()))
-      ?? null;
-    const selectedCategory = category?.slug ?? categorySlug;
+    const detectedSourceAccount = matchUserBankAccount(accounts, bankHint, undefined);
+    const account =
+      detectedSourceAccount ??
+      accounts.find((item) => /utama|default|tunai|cash|dompet/i.test(item.name)) ??
+      accounts[0];
+
+    // Cek apakah tujuan transfer cocok dengan salah satu rekening milik user sendiri (Transfer Internal)
+    const matchedDestAccount =
+      destBankHint || destAccNum
+        ? matchUserBankAccount(accounts, destBankHint, destAccNum, account.id)
+        : undefined;
+
+    const ownerFullName = typeof profileData?.full_name === "string" ? profileData.full_name : "";
+    const matchedByAccountNumber =
+      Boolean(matchedDestAccount && destAccNum && destAccNum.replace(/\D/g, "").length >= 4);
+    const matchedBySelfName = Boolean(
+      matchedDestAccount && isLikelySelfRecipient(recipientName || merchant, ownerFullName)
+    );
+
+    const isInternalTransfer =
+      rawType !== "income" &&
+      Boolean(matchedDestAccount) &&
+      (matchedByAccountNumber || matchedBySelfName || rawType === "transfer");
+
+    const finalType: "income" | "expense" | "transfer" = isInternalTransfer
+      ? "transfer"
+      : rawType === "income"
+        ? "income"
+        : "expense";
+
+    const finalMerchant = isInternalTransfer
+      ? `Transfer ke ${matchedDestAccount!.name}`
+      : merchant;
+
+    let selectedCategory = "transfer";
+    let categoryDisplayName = "Transfer";
+
+    if (finalType !== "transfer") {
+      const { data: categories } = await supabase
+        .from("categories")
+        .select("slug, name")
+        .eq("user_id", userId)
+        .eq("type", finalType);
+      const category =
+        categories?.find((item) => item.slug.toLowerCase() === categorySlug) ??
+        categories?.find((item) => /^(other|lainnya)$/.test(item.slug.toLowerCase())) ??
+        null;
+      selectedCategory = category?.slug ?? categorySlug;
+      categoryDisplayName = category?.name ?? selectedCategory;
+    }
+
     const notes = typeof parsed.notes === "string" ? parsed.notes.trim().slice(0, 500) || null : null;
 
     const { error: insertError } = await supabase.from("transactions").insert({
-      id: crypto.randomUUID(), user_id: userId, name: merchant, amount, type,
-      category: selectedCategory, date, notes, bank_account_id: account.id,
+      id: crypto.randomUUID(),
+      user_id: userId,
+      name: finalMerchant,
+      amount,
+      type: finalType,
+      category: selectedCategory,
+      date,
+      notes,
+      bank_account_id: account.id,
+      transfer_account_id: isInternalTransfer ? matchedDestAccount!.id : null,
     });
     if (insertError) throw new Error("Transaksi gagal disimpan.");
 
-    const newBalance = Number(account.balance) + (type === "income" ? amount : -amount);
-    const { error: balanceError } = await supabase.from("bank_accounts")
-      .update({ balance: newBalance, updated_at: new Date().toISOString() }).eq("id", account.id).eq("user_id", userId);
-    if (balanceError) console.error("[auto-log] Saldo rekening gagal diperbarui:", balanceError.message);
+    const nowIso = new Date().toISOString();
+    if (isInternalTransfer && matchedDestAccount) {
+      const sourceNewBalance = Number(account.balance) - amount;
+      const destNewBalance = Number(matchedDestAccount.balance) + amount;
+      const [srcRes, dstRes] = await Promise.all([
+        supabase
+          .from("bank_accounts")
+          .update({ balance: sourceNewBalance, updated_at: nowIso })
+          .eq("id", account.id)
+          .eq("user_id", userId),
+        supabase
+          .from("bank_accounts")
+          .update({ balance: destNewBalance, updated_at: nowIso })
+          .eq("id", matchedDestAccount.id)
+          .eq("user_id", userId),
+      ]);
+      if (srcRes.error) console.error("[auto-log] Saldo rekening asal gagal diperbarui:", srcRes.error.message);
+      if (dstRes.error) console.error("[auto-log] Saldo rekening tujuan gagal diperbarui:", dstRes.error.message);
+    } else {
+      const newBalance = Number(account.balance) + (finalType === "income" ? amount : -amount);
+      const { error: balanceError } = await supabase
+        .from("bank_accounts")
+        .update({ balance: newBalance, updated_at: nowIso })
+        .eq("id", account.id)
+        .eq("user_id", userId);
+      if (balanceError) console.error("[auto-log] Saldo rekening gagal diperbarui:", balanceError.message);
+    }
 
     revalidateFinancePages();
 
     return Response.json({
       success: true,
-      message: "Transaksi berhasil dicatat!",
-      data: { merchant, amount, formatted_amount: formattedAmount, category: category?.name ?? selectedCategory, bank: account.name },
+      message: isInternalTransfer
+        ? `Transfer internal ${account.name} -> ${matchedDestAccount!.name} berhasil dicatat!`
+        : "Transaksi berhasil dicatat!",
+      data: {
+        merchant: finalMerchant,
+        amount,
+        type: finalType,
+        formatted_amount: formattedAmount,
+        category: categoryDisplayName,
+        bank: account.name,
+        destination_bank: isInternalTransfer ? matchedDestAccount!.name : null,
+      },
     });
   } catch (error) {
     console.error("[auto-log] Request gagal:", error);

@@ -327,6 +327,7 @@ export function DashboardClient({
               upcomingBills={upcomingBills}
               debtsReceivables={debtsReceivables}
               bankAccounts={bankAccounts}
+              availableCategories={availableCategories}
             />
           </div>
 

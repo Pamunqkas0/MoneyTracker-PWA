@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TrendingUp, TrendingDown, ArrowDownLeft, ArrowUpRight, Share2, ReceiptText, ShoppingBag, PiggyBank, Receipt, ChevronRight } from "lucide-react";
 import type { FinancialSummary, CategoryExpense } from "@/lib/types";
 import type { BankAccountRow, DebtReceivableRow, SavingsGoalRow, UpcomingBillRow } from "@/lib/supabase/types";
+import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 import { usePrivacy } from "@/components/providers/privacy-provider";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { UpcomingBillsBento } from "@/components/features/dashboard/bento/upcoming-bills-bento";
@@ -19,6 +20,7 @@ interface MiddleColumnBentoProps {
   upcomingBills?: UpcomingBillRow[];
   debtsReceivables?: DebtReceivableRow[];
   bankAccounts?: BankAccountRow[];
+  availableCategories?: AvailableTransactionCategories;
 }
 
 const BENTO_CARD_CLASS =
@@ -31,6 +33,7 @@ export function MiddleColumnBento({
   upcomingBills = [],
   debtsReceivables = [],
   bankAccounts = [],
+  availableCategories,
 }: MiddleColumnBentoProps) {
   // ── 1. KALKULASI NOMINAL & PERSENTASE REAL ──
   const totalIncome = summary?.totalIncome ?? 0;
@@ -223,7 +226,7 @@ export function MiddleColumnBento({
       </div>
 
       {/* ── BARIS 3: TAGIHAN MENDATANG (Kewajiban terdekat lebih dulu) ── */}
-      <UpcomingBillsBento bills={upcomingBills} bankAccounts={bankAccounts} />
+      <UpcomingBillsBento bills={upcomingBills} bankAccounts={bankAccounts} availableCategories={availableCategories} />
 
       {/* ── BARIS 4: SPLIT BILL & CATATAN PIUTANG / UTANG ── */}
       <DebtsReceivablesBento items={debtsReceivables} bankAccounts={bankAccounts} />

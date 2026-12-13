@@ -16,6 +16,7 @@ import {
 import { formatCurrency, formatDate, daysUntil, cn, resolveLogoUrl } from "@/lib/utils";
 import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { BankAccountRow, UpcomingBillRow } from "@/lib/supabase/types";
+import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 import type { BillRepeatMode } from "@/app/actions/bills";
 const BillDialog = dynamic(
   () => import("@/components/features/bills/bill-dialog").then((mod) => mod.BillDialog),
@@ -34,6 +35,7 @@ import {
 interface UpcomingBillsBentoProps {
   bills: UpcomingBillRow[];
   bankAccounts?: BankAccountRow[];
+  availableCategories?: AvailableTransactionCategories;
 }
 
 const BILL_TICKET_THEMES = [
@@ -84,6 +86,7 @@ function previewNextDueDate(currentDueDate: string, mode: BillRepeatMode): strin
 export function UpcomingBillsBento({
   bills = [],
   bankAccounts = [],
+  availableCategories,
 }: UpcomingBillsBentoProps) {
   const { formatMoney } = usePrivacy();
   const router = useRouter();
@@ -588,6 +591,7 @@ export function UpcomingBillsBento({
             setDialogOpen(open);
             if (!open) setEditingBill(null);
           }}
+          availableCategories={availableCategories}
         />
       )}
     </>

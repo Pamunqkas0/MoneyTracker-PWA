@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addUpcomingBill, updateUpcomingBill, deleteUpcomingBill } from "@/app/actions";
 import type { UpcomingBillRow } from "@/lib/supabase/types";
+import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import {
   Loader2,
@@ -23,6 +24,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Calendar,
+  ChevronDown,
 } from "lucide-react";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -31,11 +33,13 @@ interface BillDialogProps {
   bill: UpcomingBillRow | null; // null for add mode
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  availableCategories?: AvailableTransactionCategories;
 }
 
 const BILL_PRESETS = [
+  { name: "Langganan AI", emoji: "🤖", category: "bills", suggestedAmount: 300000 },
   { name: "Netflix", emoji: "🎬", category: "entertainment", suggestedAmount: 54000 },
-  { name: "Spotify", emoji: "🎵", category: "entertainment", suggestedAmount: 54990 },
+  { name: "Spotify", emoji: "🎧", category: "entertainment", suggestedAmount: 54990 },
   { name: "YouTube Premium", emoji: "▶️", category: "entertainment", suggestedAmount: 69000 },
   { name: "iCloud+ / Cloud", emoji: "☁️", category: "bills", suggestedAmount: 49000 },
   { name: "Internet / Wi-Fi", emoji: "🌐", category: "bills", suggestedAmount: 350000 },
@@ -44,12 +48,41 @@ const BILL_PRESETS = [
   { name: "Sewa / Kos", emoji: "🏠", category: "housing", suggestedAmount: 0 },
 ];
 
-export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
+const FLUENT_EMOJI_CHOICES = [
+  "🤖", "✨", "🧠", "💻", "🎧",
+  "🎬", "▶️", "☁️", "🌐", "⚡",
+  "💳", "🏠", "📱", "🎮", "🛡️",
+  "💧", "🚀", "💎", "📦", "📄",
+];
+
+export function BillDialog({ bill, open, onOpenChange, availableCategories }: BillDialogProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+
+  const quickPresets = useMemo(() => {
+    const customExpense = (availableCategories?.expense || [])
+      .filter((c) => !c.is_system)
+      .map((c) => ({
+        name: c.name,
+        emoji: c.emoji || "✨",
+        category: c.slug,
+        suggestedAmount: 0,
+      }));
+
+    const seen = new Set<string>();
+    const merged: typeof BILL_PRESETS = [];
+    for (const item of [...customExpense, ...BILL_PRESETS]) {
+      const key = item.name.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    return merged;
+  }, [availableCategories]);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -179,6 +212,7 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
     if (!v) {
       setError(null);
       setIsSuccess(false);
+      setEmojiPickerOpen(false);
     }
     onOpenChange(v);
   };
@@ -346,8 +380,10 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
                     Pilihan Kategori Cepat
                   </Label>
                   <div className="grid grid-cols-4 gap-2">
-                    {BILL_PRESETS.map((preset) => {
-                      const isSelected = formData.emoji === preset.emoji;
+                    {quickPresets.map((preset) => {
+                      const isSelected =
+                        formData.name.trim().toLowerCase() === preset.name.trim().toLowerCase() ||
+                        (formData.emoji === preset.emoji && formData.category === preset.category);
                       return (
                         <button
                           key={preset.name}
@@ -360,7 +396,7 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
                               : "bg-white dark:bg-slate-800/70 hover:bg-stone-50/80 dark:hover:bg-slate-800 border-black/[0.04] dark:border-slate-700/60 shadow-xs hover:-translate-y-0.5 text-stone-700 dark:text-slate-300"
                           )}
                         >
-                          <AnimatedEmoji emoji={preset.emoji} size={20} />
+                          <AnimatedEmoji emoji={preset.emoji} size={22} />
                           <span className={cn("text-[10px] leading-tight truncate w-full px-0.5", isSelected ? "text-[#18181B] dark:text-slate-100 font-bold" : "text-stone-600 dark:text-slate-300 font-medium")}>
                             {preset.name.split("/")[0].trim()}
                           </span>
@@ -370,20 +406,31 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
                   </div>
                 </div>
 
-                {/* 3. Input Nama & Emoji Kustom */}
+                {/* 3. Input Nama & Pemilih Emoji 3D Fluent */}
                 <div className="space-y-3 pt-1">
                   <div className="flex gap-2.5">
-                    <div className="space-y-1.5 w-[76px] shrink-0">
-                      <Label htmlFor="bill-emoji" className="text-xs font-bold text-stone-600 dark:text-slate-400 uppercase tracking-wider">
-                        Emoji
+                    <div className="space-y-1.5 w-[82px] shrink-0">
+                      <Label className="text-xs font-bold text-stone-600 dark:text-slate-400 uppercase tracking-wider">
+                        Ikon 3D
                       </Label>
-                      <Input
-                        id="bill-emoji"
-                        value={formData.emoji}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, emoji: e.target.value }))}
-                        className="h-12 text-xl text-center rounded-2xl bg-[#FAF8F5] dark:bg-slate-800/60 border-black/[0.06] dark:border-slate-700 focus-visible:ring-2 focus-visible:ring-black/10 dark:focus-visible:ring-white/10 focus-visible:bg-white dark:focus-visible:bg-slate-800 transition-all font-medium"
-                        maxLength={2}
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setEmojiPickerOpen((prev) => !prev)}
+                        aria-label="Pilih ikon 3D"
+                        aria-expanded={emojiPickerOpen}
+                        className={cn(
+                          "w-full h-12 rounded-2xl bg-[var(--surface-inset)] border border-[var(--card-border)] flex items-center justify-center gap-1 transition-all cursor-pointer active:scale-95",
+                          emojiPickerOpen && "ring-2 ring-[#E85024] border-[#E85024]/50"
+                        )}
+                      >
+                        <AnimatedEmoji emoji={formData.emoji || "📄"} size={24} />
+                        <ChevronDown
+                          className={cn(
+                            "w-3.5 h-3.5 text-[var(--text-secondary)] transition-transform",
+                            emojiPickerOpen && "rotate-180 text-[#E85024]"
+                          )}
+                        />
+                      </button>
                     </div>
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <Label htmlFor="bill-name" className="text-xs font-bold text-stone-600 dark:text-slate-400 uppercase tracking-wider">
@@ -398,6 +445,45 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
                       />
                     </div>
                   </div>
+
+                  {/* Grid Pemilih 3D Fluent Emoji */}
+                  {emojiPickerOpen && (
+                    <div className="rounded-2xl bg-[var(--surface-inset)] border border-[var(--card-border)] p-3 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-secondary)]">
+                        <span>Pilih Ikon 3D Fluent</span>
+                        <button
+                          type="button"
+                          onClick={() => setEmojiPickerOpen(false)}
+                          className="text-[#E85024] hover:underline cursor-pointer"
+                        >
+                          Selesai
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {FLUENT_EMOJI_CHOICES.map((em) => {
+                          const active = formData.emoji === em;
+                          return (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => {
+                                setFormData((prev) => ({ ...prev, emoji: em }));
+                                setEmojiPickerOpen(false);
+                              }}
+                              className={cn(
+                                "h-11 rounded-xl flex items-center justify-center transition-all cursor-pointer border active:scale-95",
+                                active
+                                  ? "bg-[var(--surface-card)] border-[#E85024] ring-2 ring-[#E85024]/30 shadow-2xs"
+                                  : "bg-[var(--surface-card)]/70 border-[var(--card-border)] hover:bg-[var(--surface-card)]"
+                              )}
+                            >
+                              <AnimatedEmoji emoji={em} size={24} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* 4. Tanggal Jatuh Tempo */}
                   <div className="space-y-1.5">

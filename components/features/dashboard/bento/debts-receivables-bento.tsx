@@ -671,7 +671,7 @@ export function DebtsReceivablesBento({
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="h-10 rounded-xl bg-[var(--surface-inset)] border border-[var(--card-border)] px-3 text-sm font-medium text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[#E85024]"
+                  className="block w-full max-w-full min-w-0 h-10 rounded-xl bg-[var(--surface-inset)] border border-[var(--card-border)] px-3 text-sm font-medium text-[var(--foreground)] appearance-none focus:outline-none focus:ring-2 focus:ring-[#E85024]"
                 />
               </div>
 

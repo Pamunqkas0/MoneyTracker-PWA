@@ -6,9 +6,12 @@ export interface ParsedReceiptResult {
   merchant_name: string;
   total_amount: number;
   date: string;
+  type?: "expense" | "income" | "transfer";
   category: string;
   items_summary: string;
   bank_name: string;
+  destination_bank?: string;
+  destination_account_number?: string;
   confidence_note?: string;
 }
 
@@ -62,16 +65,22 @@ Instruksi Analisis:
    - "other" (jika tidak masuk ke kategori di atas)
 5. "items_summary": Buat ringkasan ringkas daftar item barang/menu yang dibeli beserta kuantitasnya jika terlihat (maksimal 3-5 item teratas, contoh: "2x Kopi Susu, 1x Donat Cokelat").
 6. "confidence_note": Catatan singkat jika ada angka yang buram atau kurang jelas.
-7. "bank_name": Nama bank/e-wallet yang secara eksplisit terlihat sebagai sumber/metode pembayaran pada gambar (misalnya blu by BCA, BCA, Mandiri, GoPay). Jangan menebak dari nama merchant. Jika tidak terlihat, isi string kosong.
+7. "bank_name": Nama bank/e-wallet SUMBER DANA yang terlihat pada gambar (misalnya Superbank, Krom, Bank Jago, ShopeePay, DANA, blu by BCA, BCA, Mandiri, SeaBank, GoPay). ABAIKAN "Nama pengakuisisi" / acquirer QRIS (itu bank merchant, bukan bank sumber dana). PENTING: Jika ada ikon centang hijau lime bulat + tombol Share hijau lime + "FAMAIDJ1", isi "Superbank". Jika ada "Ringkasan Transaksi" + "Sumber dana: Tabungan Utama" atau banner "Transaksi ini mendapat cashback", isi "Krom". Jika ada "JAGBIDJA" atau "Dari: Kantong Utama" + tombol kuning "Bagikan"/"Ulangi Transaksi", isi "Bank Jago". Jika ada header oranye "Rincian Pembayaran" + "Lihat Bukti Transaksi yang Asli" / "Total Penghematan" / "Kamu Membayar", isi "ShopeePay". Jika ada "Saldo DANA" / "ID DANA", isi "DANA". Jika tidak terlihat, isi string kosong.
+8. "type": "income" jika uang masuk (+Rp / Dana Masuk / Top Up Masuk), "transfer" jika bukti transfer antar bank/rekening, atau "expense" jika pembayaran/pembelian keluar.
+9. "destination_bank": Nama bank tujuan jika berupa transfer, atau string kosong.
+10. "destination_account_number": Nomor rekening tujuan (angka saja) jika terlihat, atau string kosong.
 
 Format output HARUS berupa JSON object dengan struktur:
 {
   "merchant_name": string,
   "total_amount": number,
   "date": string,
+  "type": "expense" | "income" | "transfer",
   "category": string,
   "items_summary": string,
   "bank_name": string,
+  "destination_bank": string,
+  "destination_account_number": string,
   "confidence_note": string
 }
 `;
@@ -107,6 +116,10 @@ Format output HARUS berupa JSON object dengan struktur:
                 merchant_name: { type: "STRING" },
                 total_amount: { type: "NUMBER" },
                 date: { type: "STRING" },
+                type: {
+                  type: "STRING",
+                  enum: ["expense", "income", "transfer"],
+                },
                 category: {
                   type: "STRING",
                   enum: [
@@ -121,6 +134,8 @@ Format output HARUS berupa JSON object dengan struktur:
                 },
                 items_summary: { type: "STRING" },
                 bank_name: { type: "STRING" },
+                destination_bank: { type: "STRING" },
+                destination_account_number: { type: "STRING" },
                 confidence_note: { type: "STRING" },
               },
               required: [

@@ -37,6 +37,7 @@ import { scanReceiptAction } from "@/app/actions/receipt";
 import { compressAndConvertToBase64 } from "@/lib/image-utils";
 import { BANK_ACCOUNTS as MOCK_BANK_ACCOUNTS } from "@/lib/mock-data";
 import { cn, formatCurrency, resolveLogoUrl } from "@/lib/utils";
+import { matchUserBankAccount } from "@/lib/bank-detection";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import type { BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories, CategoryOption } from "@/lib/supabase/queries";
@@ -235,38 +236,54 @@ export function TransactionDialog({
 
       const receipt = response.data;
 
-      // Bank hanya dipilih bila namanya terbaca pada gambar dan cocok dengan rekening pengguna.
-      // Struk merchant sering tidak memuat informasi sumber pembayaran, jadi jangan menebak rekening.
-      const normalizeBankName = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const detectedBankName = normalizeBankName(receipt.bank_name);
-      const bankCandidates = bankAccounts.map((account) => ({
-        account,
-        names: [account.name, account.bank_name].map(normalizeBankName).filter(Boolean),
-      }));
-      const exactMatches = bankCandidates.filter(({ names }) => names.includes(detectedBankName));
-      const partialMatches = detectedBankName.length >= 4
-        ? bankCandidates.filter(({ names }) => names.some((name) => name.includes(detectedBankName) || detectedBankName.includes(name)))
-        : [];
-      const matchedBank = exactMatches.length === 1
-        ? exactMatches[0].account
-        : exactMatches.length === 0 && partialMatches.length === 1
-          ? partialMatches[0].account
+      // Cocokkan bank sumber & tujuan (termasuk Superbank via FAMAIDJ1 / alias dan nomor rekening tujuan)
+      const matchedBank = matchUserBankAccount(bankAccounts, receipt.bank_name, undefined);
+      const matchedDestBank =
+        receipt.destination_bank || receipt.destination_account_number
+          ? matchUserBankAccount(
+              bankAccounts,
+              receipt.destination_bank,
+              receipt.destination_account_number,
+              matchedBank?.id
+            )
           : undefined;
 
+      const detectedType: "income" | "expense" | "transfer" =
+        receipt.type === "income"
+          ? "income"
+          : matchedDestBank || receipt.type === "transfer"
+            ? matchedDestBank
+              ? "transfer"
+              : "expense"
+            : "expense";
+
       // Isi form secara otomatis
-      setValue("type", "expense");
+      setValue("type", detectedType);
       setValue("amount", receipt.total_amount, { shouldValidate: true });
       setRawAmount(String(receipt.total_amount));
-      setValue("name", receipt.merchant_name, { shouldValidate: true });
+      setValue(
+        "name",
+        detectedType === "transfer" && matchedDestBank
+          ? `Transfer ke ${matchedDestBank.name}`
+          : receipt.merchant_name,
+        { shouldValidate: true }
+      );
       setValue("date", receipt.date, { shouldValidate: true });
 
       // Kategorikan secara otomatis
-      const defaults = categoryState.expense;
-      const matchedCategory = defaults.find((c) => c.slug === receipt.category);
-      if (matchedCategory) {
-        setValue("category", matchedCategory.slug, { shouldValidate: true });
-      } else if (defaults.length > 0) {
-        setValue("category", "shopping", { shouldValidate: true });
+      if (detectedType === "transfer") {
+        setValue("category", "transfer", { shouldValidate: true });
+        if (matchedDestBank) {
+          setValue("transferAccountId", matchedDestBank.id, { shouldValidate: true });
+        }
+      } else {
+        const defaults = detectedType === "income" ? categoryState.income : categoryState.expense;
+        const matchedCategory = defaults.find((c) => c.slug === receipt.category);
+        if (matchedCategory) {
+          setValue("category", matchedCategory.slug, { shouldValidate: true });
+        } else if (defaults.length > 0) {
+          setValue("category", detectedType === "income" ? "salary" : "shopping", { shouldValidate: true });
+        }
       }
 
       if (receipt.items_summary) {
@@ -275,11 +292,14 @@ export function TransactionDialog({
 
       setValue("bankAccountId", matchedBank?.id ?? "", { shouldValidate: true });
 
-      const bankMessage = matchedBank
-        ? `Rekening terdeteksi: ${matchedBank.name}.`
-        : receipt.bank_name
-          ? `Bank ${receipt.bank_name} terbaca, tetapi tidak cocok dengan rekening Anda. Silakan pilih rekening.`
-          : "Bank sumber tidak terlihat pada struk. Silakan pilih rekening yang digunakan.";
+      const bankMessage =
+        detectedType === "transfer" && matchedBank && matchedDestBank
+          ? `Transfer internal terdeteksi: ${matchedBank.name} -> ${matchedDestBank.name}.`
+          : matchedBank
+            ? `Rekening terdeteksi: ${matchedBank.name}.`
+            : receipt.bank_name
+              ? `Bank ${receipt.bank_name} terbaca, tetapi tidak cocok dengan rekening Anda. Silakan pilih rekening.`
+              : "Bank sumber tidak terlihat pada struk. Silakan pilih rekening yang digunakan.";
       setReceiptSuccessMsg(`Struk "${receipt.merchant_name}" terbaca: Rp ${receipt.total_amount.toLocaleString("id-ID")} • ${bankMessage}`);
 
       if (typeof window !== "undefined" && window.navigator?.vibrate) {
