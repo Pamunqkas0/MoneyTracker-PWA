@@ -34,14 +34,14 @@ interface BillDialogProps {
 }
 
 const BILL_PRESETS = [
-  { name: "Listrik / PLN", emoji: "⚡", category: "utilities" },
-  { name: "Internet / Wi-Fi", emoji: "🌐", category: "bills" },
-  { name: "Streaming / Apps", emoji: "🎬", category: "entertainment" },
-  { name: "Cicilan / Kredit", emoji: "💳", category: "debt" },
-  { name: "Sewa / Kos", emoji: "🏠", category: "housing" },
-  { name: "Air / PDAM", emoji: "💧", category: "utilities" },
-  { name: "Asuransi / BPJS", emoji: "🛡️", category: "insurance" },
-  { name: "Lainnya", emoji: "📄", category: "other" },
+  { name: "Netflix", emoji: "🎬", category: "entertainment", suggestedAmount: 54000 },
+  { name: "Spotify", emoji: "🎵", category: "entertainment", suggestedAmount: 54990 },
+  { name: "YouTube Premium", emoji: "▶️", category: "entertainment", suggestedAmount: 69000 },
+  { name: "iCloud+ / Cloud", emoji: "☁️", category: "bills", suggestedAmount: 49000 },
+  { name: "Internet / Wi-Fi", emoji: "🌐", category: "bills", suggestedAmount: 350000 },
+  { name: "Listrik / PLN", emoji: "⚡", category: "utilities", suggestedAmount: 250000 },
+  { name: "Cicilan / Kredit", emoji: "💳", category: "debt", suggestedAmount: 0 },
+  { name: "Sewa / Kos", emoji: "🏠", category: "housing", suggestedAmount: 0 },
 ];
 
 export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
@@ -100,9 +100,10 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
   const handleSelectPreset = (preset: (typeof BILL_PRESETS)[0]) => {
     setFormData((prev) => ({
       ...prev,
-      name: prev.name ? prev.name : preset.name,
+      name: preset.name,
       emoji: preset.emoji,
       category: preset.category,
+      amount: !prev.amount && preset.suggestedAmount > 0 ? String(preset.suggestedAmount) : prev.amount,
     }));
   };
 
@@ -186,12 +187,12 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
         hideClose
-        className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[36px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 shadow-2xl max-w-lg w-full"
+        className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[32px] sm:rounded-[36px] bg-[var(--surface-card)] border border-[var(--card-border)] shadow-2xl max-w-lg w-full"
       >
         {/* Dynamic Header (Fixed Top) */}
-        <div className="p-5 sm:p-6 pb-3 shrink-0">
+        <div className="p-5 sm:p-6 pb-3 shrink-0 border-b border-[var(--card-border)]">
           {/* Grab Handle Bar (khusus mobile) */}
-          <div className="w-12 h-1.5 bg-stone-200 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
+          <div className="w-12 h-1.5 bg-[var(--surface-muted)] rounded-full mx-auto mb-3 sm:hidden" />
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -199,19 +200,19 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
                 <AnimatedEmoji emoji={formData.emoji || "📄"} size={22} />
               </TactileIconBadge>
               <div>
-                <DialogTitle className="text-lg sm:text-xl font-bold text-[#18181B] dark:text-slate-100 tracking-tight">
+                <DialogTitle className="text-lg sm:text-xl font-extrabold text-[var(--foreground)] tracking-tight">
                   {isSuccess
                     ? "Tagihan Disimpan"
                     : bill
                       ? "Edit Tagihan"
                       : "Tagihan Baru"}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                <DialogDescription className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {isSuccess
-                    ? "Data berhasil diperbarui"
+                    ? "Tagihan tersimpan"
                     : bill
-                      ? "Perbarui nominal atau tanggal"
-                      : "Catat pengeluaran rutin mendatang"}
+                      ? "Ubah detail tagihan"
+                      : "Catat tagihan rutin"}
                 </DialogDescription>
               </div>
             </div>
@@ -220,7 +221,7 @@ export function BillDialog({ bill, open, onOpenChange }: BillDialogProps) {
             <button
               type="button"
               onClick={() => handleClose(false)}
-              className="w-9 h-9 rounded-full bg-stone-100/90 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 active:scale-95 flex items-center justify-center text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-100 transition-all cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full bg-[var(--surface-muted)] hover:bg-[var(--surface-inset)] active:scale-95 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-all cursor-pointer shrink-0"
               aria-label="Tutup"
             >
               <X className="h-4 w-4 stroke-[2.5]" />

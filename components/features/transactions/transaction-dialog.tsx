@@ -462,12 +462,12 @@ export function TransactionDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         hideClose
-        className="p-0 overflow-hidden flex flex-col h-[84dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] sm:h-auto sm:max-h-[86vh] rounded-t-[28px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 shadow-2xl max-w-lg w-full"
+        className="p-0 overflow-hidden flex flex-col h-[84dvh] max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] sm:h-auto sm:max-h-[86vh] rounded-t-[32px] sm:rounded-[36px] bg-[var(--surface-card)] border border-[var(--card-border)] shadow-2xl max-w-lg w-full"
       >
         {/* Dynamic Header (Fixed Top) */}
-        <div className="px-5 pt-3 pb-3 sm:p-6 sm:pb-3 shrink-0">
+        <div className="px-5 pt-3 pb-3 sm:p-6 sm:pb-3 shrink-0 border-b border-[var(--card-border)]">
           {/* Grab Handle Bar (Atas - khusus mobile) */}
-          <div className="w-12 h-1.5 bg-stone-200 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
+          <div className="w-12 h-1.5 bg-[var(--surface-muted)] rounded-full mx-auto mb-3 sm:hidden" />
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -484,14 +484,14 @@ export function TransactionDialog({
                         ? "Transaksi Berhasil"
                         : "Tambah Transaksi"}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                <DialogDescription className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {step === 3
-                    ? "Sesuaikan nama, emoji, dan warna kategori"
+                    ? "Atur nama, ikon & warna"
                     : step === 0
-                      ? "Tentukan nominal rupiah & rekening"
+                      ? "Masukkan nominal & rekening"
                       : step === 1
-                        ? "Lengkapi detail catatan transaksi"
-                        : "Status penyimpanan catatan"}
+                        ? "Isi kategori & catatan"
+                        : "Catatan tersimpan"}
                 </DialogDescription>
               </div>
             </div>

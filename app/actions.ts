@@ -34,6 +34,10 @@ export async function removeTransaction(...args: Parameters<typeof actions.remov
   return actions.removeTransaction(...args);
 }
 
+export async function importTransactionsBulk(...args: Parameters<typeof actions.importTransactionsBulk>) {
+  return actions.importTransactionsBulk(...args);
+}
+
 export async function addBankAccount(...args: Parameters<typeof actions.addBankAccount>) {
   return actions.addBankAccount(...args);
 }
@@ -104,6 +108,10 @@ export async function generateTelegramPairingCode(...args: Parameters<typeof act
 
 export async function disconnectTelegram(...args: Parameters<typeof actions.disconnectTelegram>) {
   return actions.disconnectTelegram(...args);
+}
+
+export async function sendMonthlyWrapToTelegram(...args: Parameters<typeof actions.sendMonthlyWrapToTelegram>) {
+  return actions.sendMonthlyWrapToTelegram(...args);
 }
 
 export async function upsertStockHolding(...args: Parameters<typeof actions.upsertStockHolding>) {

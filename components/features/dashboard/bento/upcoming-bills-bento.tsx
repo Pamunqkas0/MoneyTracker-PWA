@@ -14,6 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { formatCurrency, formatDate, daysUntil, cn, resolveLogoUrl } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { BankAccountRow, UpcomingBillRow } from "@/lib/supabase/types";
 import type { BillRepeatMode } from "@/app/actions/bills";
 const BillDialog = dynamic(
@@ -84,6 +85,7 @@ export function UpcomingBillsBento({
   bills = [],
   bankAccounts = [],
 }: UpcomingBillsBentoProps) {
+  const { formatMoney } = usePrivacy();
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<UpcomingBillRow | null>(null);
@@ -165,7 +167,7 @@ export function UpcomingBillsBento({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-black text-[var(--foreground)] tracking-tight leading-tight">
-                Tagihan
+                Tagihan & Langganan
               </h3>
               {overdueCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-[#FFE8E0] dark:bg-[#3D1C14] text-[#C23B16] dark:text-[#FFA88C] text-[10px] font-extrabold tracking-tight shrink-0">
@@ -175,7 +177,7 @@ export function UpcomingBillsBento({
             </div>
             {billsWithDays.length > 0 && (
               <p className="text-[11px] font-semibold text-[var(--muted-foreground)] tabular-nums mt-0.5">
-                {billsWithDays.length} aktif · Total {formatCurrency(totalUpcomingAmount)}
+                {billsWithDays.length} aktif · Total {formatMoney(totalUpcomingAmount)}
               </p>
             )}
           </div>
@@ -198,6 +200,28 @@ export function UpcomingBillsBento({
             </Link>
           </div>
         </div>
+
+        {/* ── RINGKASAN BEBAN BULANAN & PROYEKSI TAHUNAN ── */}
+        {billsWithDays.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-[var(--surface-inset)] border border-[var(--card-border)] px-3 py-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                Rutin / Bulan
+              </span>
+              <span className="mt-0.5 block text-xs sm:text-[13px] font-black text-[var(--foreground)] tabular-nums whitespace-nowrap">
+                {formatMoney(totalUpcomingAmount)}
+              </span>
+            </div>
+            <div className="rounded-2xl bg-[var(--surface-inset)] border border-[var(--card-border)] px-3 py-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                Proyeksi / Tahun
+              </span>
+              <span className="mt-0.5 block text-xs sm:text-[13px] font-black text-[#E85024] tabular-nums whitespace-nowrap">
+                {formatMoney(totalUpcomingAmount * 12, true)}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* ── LIST OF BILLS ── */}
         <div className="flex flex-col gap-2.5">
@@ -267,7 +291,7 @@ export function UpcomingBillsBento({
                           {bill.name}
                         </h4>
                         <p className="mt-0.5 text-base sm:text-lg font-black text-[var(--foreground)] tracking-tight tabular-nums whitespace-nowrap leading-tight">
-                          {formatCurrency(bill.amount)}
+                          {formatMoney(bill.amount)}
                         </p>
                       </div>
                     </div>
@@ -354,7 +378,7 @@ export function UpcomingBillsBento({
                   Bayar Tagihan
                 </DialogTitle>
                 <DialogDescription className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                  Catat pengeluaran dan atur pengulangan otomatis
+                  Catat bayar & ulang otomatis
                 </DialogDescription>
               </div>
             </div>

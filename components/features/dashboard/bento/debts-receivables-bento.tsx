@@ -15,6 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { formatCurrency, formatDate, cn, resolveLogoUrl } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { BankAccountRow, DebtReceivableRow } from "@/lib/supabase/types";
 import {
   addDebtReceivable,
@@ -53,6 +54,7 @@ export function DebtsReceivablesBento({
   const [filterTab, setFilterTab] = useState<FilterTab>("open");
 
   // Add Dialog State
+  const { formatMoney } = usePrivacy();
   const [addOpen, setAddOpen] = useState(false);
   const [addMode, setAddMode] = useState<AddMode>("split");
   const [title, setTitle] = useState("");
@@ -280,7 +282,7 @@ export function DebtsReceivablesBento({
               </span>
             </div>
             <p className="mt-1 text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums whitespace-nowrap tracking-tight">
-              {formatCurrency(summary.totalReceivable)}
+              {formatMoney(summary.totalReceivable)}
             </p>
           </button>
 
@@ -298,7 +300,7 @@ export function DebtsReceivablesBento({
               </span>
             </div>
             <p className="mt-1 text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums whitespace-nowrap tracking-tight">
-              {formatCurrency(summary.totalDebt)}
+              {formatMoney(summary.totalDebt)}
             </p>
           </button>
         </div>
@@ -407,7 +409,7 @@ export function DebtsReceivablesBento({
 
                     <div className="text-right shrink-0">
                       <p className="text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums whitespace-nowrap">
-                        {formatCurrency(item.status === "settled" ? total : remaining)}
+                        {formatMoney(item.status === "settled" ? total : remaining)}
                       </p>
                       {paid > 0 && item.status === "open" && (
                         <p className="text-[10px] font-semibold text-[var(--muted-foreground)] tabular-nums">
@@ -484,7 +486,7 @@ export function DebtsReceivablesBento({
                   Split Bill & Piutang
                 </DialogTitle>
                 <DialogDescription className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                  Bagi rata tagihan atau catat utang piutang
+                  Split bill atau catat piutang
                 </DialogDescription>
               </div>
             </div>

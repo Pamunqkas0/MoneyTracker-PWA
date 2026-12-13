@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { RealtimeSyncProvider } from "@/components/providers/realtime-sync-provider";
+import { PrivacyProvider } from "@/components/providers/privacy-provider";
 import type { BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 
@@ -26,9 +27,9 @@ export function DashboardShell({ children, userId, bankAccounts, availableCatego
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
-    <>
+    <PrivacyProvider>
       <RealtimeSyncProvider userId={userId} />
-      <div className="pb-safe-nav lg:pb-0">{children}</div>
+      <div data-dashboard-shell="true" className="pb-safe-nav lg:pb-0">{children}</div>
       <BottomNav onAddClick={() => setDialogOpen(true)} />
       {dialogOpen && (
         <TransactionDialog
@@ -38,6 +39,6 @@ export function DashboardShell({ children, userId, bankAccounts, availableCatego
           availableCategories={availableCategories}
         />
       )}
-    </>
+    </PrivacyProvider>
   );
 }

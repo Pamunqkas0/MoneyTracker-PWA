@@ -17,7 +17,10 @@ import {
   Info,
   Wifi,
   WifiOff,
+  Eye,
+  EyeOff,
 } from "lucide-react";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import { signOutAction } from "@/lib/auth/actions";
 import { formatCurrency } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
@@ -54,6 +57,7 @@ export function DashboardHeader({
   const [defaultType, setDefaultType] = useState<"income" | "expense">("expense");
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { isPrivacyMode, togglePrivacyMode, formatMoney } = usePrivacy();
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -183,10 +187,10 @@ export function DashboardHeader({
           })}
         </nav>
 
-        {/* ═════════ 2B. Mobile Greeting Center (Khusus Mobile) ═════════ */}
-        <div className="flex lg:hidden items-center justify-center flex-1 min-w-0 px-2">
+        {/* ═════════ 2B. Mobile Greeting Center (Tablet/Wide Mobile Only) ═════════ */}
+        <div className="hidden sm:flex lg:hidden items-center justify-center flex-1 min-w-0 px-2">
           <p className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100 truncate">
-            Hello, {username} 👋
+            Hello, {username}
           </p>
         </div>
 
@@ -221,6 +225,26 @@ export function DashboardHeader({
               </span>
             </div>
           </div>
+
+          {/* Privacy Mode Toggle (Hide/Show Balance) */}
+          <button
+            type="button"
+            onClick={togglePrivacyMode}
+            title={isPrivacyMode ? "Tampilkan saldo" : "Sembunyikan saldo"}
+            aria-label={isPrivacyMode ? "Tampilkan saldo" : "Sembunyikan saldo"}
+            aria-pressed={isPrivacyMode}
+            className={`flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border shadow-xs transition-all active:scale-95 cursor-pointer ${
+              isPrivacyMode
+                ? "bg-[var(--brand-dark)] border-[var(--brand-dark)] text-[var(--brand-dark-foreground)]"
+                : "bg-[var(--surface-card)] border-[var(--card-border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-inset)]"
+            }`}
+          >
+            {isPrivacyMode ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </button>
 
           {/* Notification Button & Dropdown */}
           <div className="relative" ref={notifRef}>
@@ -291,8 +315,9 @@ export function DashboardHeader({
                                     isIncome ? "text-emerald-700 dark:text-emerald-400" : "text-stone-900 dark:text-slate-200"
                                   }`}
                                 >
-                                  {isIncome ? "+" : "-"}
-                                  {formatCurrency(notif.amount)}
+                                  {isPrivacyMode
+                                    ? "*****"
+                                    : `${isIncome ? "+" : "-"}${formatMoney(notif.amount)}`}
                                 </span>
                                 <span className="text-[9px] text-stone-400 dark:text-slate-500">
                                   {formatDistanceToNow(new Date(notif.created_at), {

@@ -34,6 +34,13 @@ const EditTransactionDialog = dynamic(
     ),
   { ssr: false }
 );
+const MonthlyWrapDialog = dynamic(
+  () =>
+    import("@/components/features/dashboard/widgets/monthly-wrap-dialog").then(
+      (mod) => mod.MonthlyWrapDialog
+    ),
+  { ssr: false }
+);
 import type {
   TransactionRow,
   BankAccountRow,
@@ -105,6 +112,7 @@ export function DashboardClient({
 }: DashboardClientProps) {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [wrapOpen, setWrapOpen] = useState(false);
   const [addTxOpen, setAddTxOpen] = useState(false);
   const [editTx, setEditTx] = useState<TransactionRow | null>(null);
 
@@ -161,14 +169,31 @@ export function DashboardClient({
         />
 
         {/* ── 4. Compact Command Strip (SavOr 1-Row Header) ── */}
-        <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 mb-1 min-w-0">
           {/* Left: Full Unclipped Dashboard Heading */}
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-[var(--foreground)] whitespace-nowrap">
+          <h1 className="text-lg sm:text-2xl md:text-3xl font-black tracking-tight text-[var(--foreground)] whitespace-nowrap shrink-0">
             Dashboard
           </h1>
 
-          {/* Right: Search Trigger (Circular on Mobile, Capsule on Desktop) + Compact Month Pill */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Right: Wrap Trigger + Search Trigger + Compact Month Pill */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Rekap Bulanan Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic("light");
+                setWrapOpen(true);
+              }}
+              aria-label="Rekap Bulanan"
+              title="Rekap Bulanan & Kirim Telegram"
+              className="flex h-8 w-8 sm:h-9 sm:w-auto sm:px-3.5 items-center justify-center gap-1.5 rounded-full bg-[#FFF8DC] dark:bg-[#3D2E0A]/70 border border-[#F6CA65]/70 dark:border-amber-700/50 text-[#713F12] dark:text-[#FDE68A] hover:brightness-95 active:scale-95 transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="hidden sm:inline text-xs font-extrabold whitespace-nowrap">
+                Rekap
+              </span>
+            </button>
+
             {/* Mobile Compact Search Trigger */}
             <button
               type="button"
@@ -178,9 +203,9 @@ export function DashboardClient({
               }}
               aria-label="Cari transaksi"
               title="Cari transaksi (⌘K)"
-              className="flex lg:hidden h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] active:scale-95 transition-all cursor-pointer"
+              className="flex lg:hidden h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] active:scale-95 transition-all cursor-pointer"
             >
-              <Search className="w-4 h-4 stroke-[2.2]" />
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
             </button>
 
             {/* Desktop Wide Capsule Search Bar */}
@@ -203,11 +228,11 @@ export function DashboardClient({
             </button>
 
             {/* Compact Interactive Month Selector (< Nov '26 > on mobile, < Nov 2026 > on sm+) */}
-            <div className="flex items-center gap-1.5 shrink-0 bg-[var(--surface-inset)] p-1 rounded-full border border-[var(--card-border)]">
+            <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0 bg-[var(--surface-inset)] p-0.5 sm:p-1 rounded-full border border-[var(--card-border)]">
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-[var(--surface-card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer active:scale-90"
+                className="h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center rounded-full hover:bg-[var(--surface-card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer active:scale-90"
                 title="Bulan Sebelumnya"
                 aria-label="Bulan Sebelumnya"
               >
@@ -218,7 +243,7 @@ export function DashboardClient({
                 type="button"
                 onClick={handleCurrentMonth}
                 className={cn(
-                  "px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer select-none whitespace-nowrap tabular-nums",
+                  "px-2 sm:px-3 py-1 rounded-full text-[10.5px] sm:text-xs font-bold transition-all cursor-pointer select-none whitespace-nowrap tabular-nums",
                   isCurrentMonthActive()
                     ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs"
                     : "bg-[#E85024] text-white shadow-2xs"
@@ -226,7 +251,7 @@ export function DashboardClient({
                 title={
                   isCurrentMonthActive()
                     ? "Bulan aktif saat ini"
-                    : "Filter bulan aktif — klik untuk kembali ke bulan ini"
+                    : "Filter bulan aktif, klik untuk kembali ke bulan ini"
                 }
               >
                 <span className="sm:hidden">
@@ -240,7 +265,7 @@ export function DashboardClient({
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-[var(--surface-card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer active:scale-90"
+                className="h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center rounded-full hover:bg-[var(--surface-card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer active:scale-90"
                 title="Bulan Berikutnya"
                 aria-label="Bulan Berikutnya"
               >
@@ -316,6 +341,19 @@ export function DashboardClient({
             />
           </div>
         </main>
+        {wrapOpen && (
+          <MonthlyWrapDialog
+            open={wrapOpen}
+            onOpenChange={setWrapOpen}
+            periodLabel={`${MONTH_NAMES[currentMonth] || ""} ${currentYear}`}
+            transactions={transactions}
+            totalIncome={summary.totalIncome}
+            totalExpense={summary.totalExpenses}
+            totalBalance={summary.totalBalance}
+            categoryExpenses={categoryExpenses}
+          />
+        )}
+
       </m.div>
     </div>
   );

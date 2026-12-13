@@ -5,7 +5,7 @@ import Link from "next/link";
 import { TrendingUp, TrendingDown, ArrowDownLeft, ArrowUpRight, Share2, ReceiptText, ShoppingBag, PiggyBank, Receipt, ChevronRight } from "lucide-react";
 import type { FinancialSummary, CategoryExpense } from "@/lib/types";
 import type { BankAccountRow, DebtReceivableRow, SavingsGoalRow, UpcomingBillRow } from "@/lib/supabase/types";
-import { formatCurrency } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 import { UpcomingBillsBento } from "@/components/features/dashboard/bento/upcoming-bills-bento";
 import { DebtsReceivablesBento } from "@/components/features/dashboard/bento/debts-receivables-bento";
@@ -42,6 +42,7 @@ export function MiddleColumnBento({
   const incomePercent = totalIncome > 0 ? Math.max(8, Math.min(rawIncomePercent, 100)) : 0;
 
   // Rasio Outcome (pengeluaran terhadap pemasukan)
+  const { isPrivacyMode, formatMoney } = usePrivacy();
   const rawOutcomePercent = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : (totalExpenses > 0 ? 100 : 0);
   const outcomePercent = totalExpenses > 0 ? Math.max(8, Math.min(rawOutcomePercent, 100)) : 0;
 
@@ -89,13 +90,13 @@ export function MiddleColumnBento({
           <div>
             <span className="text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-400 block mb-1">Income</span>
             <p className="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-black dark:text-white mb-2.5 tabular-nums leading-tight break-words" title={String(totalIncome)}>
-              {totalIncome > 0 ? formatCurrency(totalIncome, true) : "Rp0"}
+              {isPrivacyMode ? "*****" : totalIncome > 0 ? formatMoney(totalIncome, true) : "Rp0"}
             </p>
 
             {/* Scale Ticks Dinamis */}
             <div className="relative w-full text-[10px] font-bold text-stone-600 dark:text-slate-300 mb-1.5 h-3">
               <span className="absolute left-0">0%</span>
-              {incomePercent > 10 && incomePercent < 90 && (
+              {incomePercent > 24 && incomePercent < 76 && (
                 <span 
                   className="absolute -translate-x-1/2 text-[#60BA3A] dark:text-emerald-400 font-extrabold transition-all duration-300"
                   style={{ left: `${incomePercent}%` }}
@@ -131,13 +132,13 @@ export function MiddleColumnBento({
           <div>
             <span className="text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-400 block mb-1">Outcome</span>
             <p className="text-lg sm:text-xl xl:text-2xl font-black tracking-tight text-black dark:text-white mb-2.5 tabular-nums leading-tight break-words" title={String(totalExpenses)}>
-              {totalExpenses > 0 ? formatCurrency(totalExpenses, true) : "Rp0"}
+              {isPrivacyMode ? "*****" : totalExpenses > 0 ? formatMoney(totalExpenses, true) : "Rp0"}
             </p>
 
             {/* Scale Ticks Dinamis */}
             <div className="relative w-full text-[10px] font-bold text-stone-600 dark:text-slate-300 mb-1.5 h-3">
               <span className="absolute left-0">0%</span>
-              {outcomePercent > 10 && outcomePercent < 90 && (
+              {outcomePercent > 24 && outcomePercent < 76 && (
                 <span 
                   className="absolute -translate-x-1/2 text-[#E64C1E] dark:text-orange-400 font-extrabold transition-all duration-300"
                   style={{ left: `${outcomePercent}%` }}
@@ -309,7 +310,7 @@ export function MiddleColumnBento({
                           {goal.name}
                         </h4>
                         <p className="mt-0.5 text-xs font-medium tabular-nums text-stone-500 dark:text-stone-400">
-                          {formatCurrency(Math.round(goal.current_amount))} terkumpul
+                          {formatMoney(Math.round(goal.current_amount))} terkumpul
                         </p>
                       </div>
                       <span className="shrink-0 text-lg font-black tracking-tight tabular-nums text-[#111827] dark:text-white">

@@ -45,6 +45,8 @@ const GoalDialog = dynamic(
   { ssr: false }
 );
 import { cn, formatCurrency } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
+import { EmergencyGoalSimulator } from "@/components/features/budget/emergency-goal-simulator";
 import { upsertBudgetItem, updateSavingsGoal } from "@/app/actions";
 import type { BankAccountRow, BudgetItemRow, SavingsGoalRow } from "@/lib/supabase/types";
 import type { Category } from "@/lib/types";
@@ -104,6 +106,7 @@ export function BudgetClient({
   currentYear: initialYear,
 }: BudgetClientProps) {
   const router = useRouter();
+  const { formatMoney } = usePrivacy();
   const [currentMonth, setCurrentMonth] = useState(initialMonth);
   const [currentYear, setCurrentYear] = useState(initialYear);
   const [budgets, setBudgets] = useState<BudgetItemRow[]>(initialBudgets);
@@ -338,7 +341,7 @@ export function BudgetClient({
             {/* Row 2: Full-Width Big Amount in Rupiah (1 single crisp line) */}
             <div className="mt-1">
               <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#18181B] dark:text-slate-100 tracking-tight tabular-nums whitespace-nowrap block leading-tight">
-                {formatCurrency(totalSavings)}
+                {formatMoney(totalSavings)}
               </span>
               {/* Progress Subtext */}
               <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 flex-wrap">
@@ -348,7 +351,7 @@ export function BudgetClient({
                 </div>
                 <span className="text-stone-300 dark:text-slate-600">&bull;</span>
                 <span className="text-stone-600 dark:text-slate-400 font-semibold">
-                  Target: {formatCurrency(totalTargetSavings, true)} ({savingsGoals.length} Impian)
+                  Target: {formatMoney(totalTargetSavings, true)} ({savingsGoals.length} Impian)
                 </span>
               </div>
             </div>
@@ -384,7 +387,7 @@ export function BudgetClient({
                         {goal.name}
                       </span>
                       <span className={cn("text-[10px] font-semibold tabular-nums", isActive ? "text-stone-300 dark:text-slate-600" : "text-stone-500 dark:text-slate-400")}>
-                        {pct}% &bull; {formatCurrency(goal.current_amount, true)}
+                        {pct}% &bull; {formatMoney(goal.current_amount, true)}
                       </span>
                     </div>
                   </button>
@@ -657,10 +660,10 @@ export function BudgetClient({
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-[#18181B] dark:text-slate-100 tabular-nums">
-                          {formatCurrency(goal.current_amount)}
+                          {formatMoney(goal.current_amount)}
                         </span>
                         <span className="font-semibold text-stone-500 dark:text-slate-400 tabular-nums text-[10px] sm:text-[11px]">
-                          {pct}% dari {formatCurrency(goal.target_amount, true)}
+                          {pct}% dari {formatMoney(goal.target_amount, true)}
                         </span>
                       </div>
                       <div className="w-full bg-stone-200/80 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
@@ -803,7 +806,7 @@ export function BudgetClient({
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="whitespace-nowrap text-[11px] font-bold tabular-nums text-stone-700 dark:text-slate-200 sm:text-xs">
-                        {formatCurrency(item.spent, true)} <span className="font-medium text-stone-600 dark:text-slate-300">dari</span> {formatCurrency(item.limit, true)}
+                        {formatMoney(item.spent, true)} <span className="font-medium text-stone-600 dark:text-slate-300">dari</span> {formatMoney(item.limit, true)}
                       </span>
                       <span className={cn("shrink-0 text-[10px] font-bold tabular-nums", isOver ? "text-rose-600 dark:text-rose-300" : pct >= 80 ? "text-amber-700 dark:text-amber-300" : "text-stone-600 dark:text-slate-300")}>
                         {pct}%
@@ -825,6 +828,15 @@ export function BudgetClient({
             )}
           </div>
         </div>
+        </div>
+
+        {/* ── Simulator Dana Darurat & Proyeksi Target (What-If) ── */}
+        <div className="lg:col-span-12">
+          <EmergencyGoalSimulator
+            bankAccounts={bankAccounts}
+            budgets={budgets}
+            savingsGoals={savingsGoals}
+          />
         </div>
       </m.div>
 

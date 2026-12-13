@@ -185,12 +185,12 @@ export function GoalDialog({ goal, open, onOpenChange }: GoalDialogProps) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
         hideClose
-        className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[36px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 shadow-2xl max-w-lg w-full"
+        className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[32px] sm:rounded-[36px] bg-[var(--surface-card)] border border-[var(--card-border)] shadow-2xl max-w-lg w-full"
       >
         {/* Dynamic Header (Fixed Top) */}
-        <div className="p-5 sm:p-6 pb-3 shrink-0">
+        <div className="p-5 sm:p-6 pb-3 shrink-0 border-b border-[var(--card-border)]">
           {/* Grab Handle Bar (khusus mobile) */}
-          <div className="w-12 h-1.5 bg-stone-200 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
+          <div className="w-12 h-1.5 bg-[var(--surface-muted)] rounded-full mx-auto mb-3 sm:hidden" />
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -198,19 +198,19 @@ export function GoalDialog({ goal, open, onOpenChange }: GoalDialogProps) {
                 <AnimatedEmoji emoji={formData.emoji || "🎯"} size={22} />
               </TactileIconBadge>
               <div>
-                <DialogTitle className="text-lg sm:text-xl font-bold text-[#18181B] dark:text-slate-100 tracking-tight">
+                <DialogTitle className="text-lg sm:text-xl font-extrabold text-[var(--foreground)] tracking-tight">
                   {isSuccess
                     ? "Target Disimpan"
                     : goal
                       ? "Edit Target"
                       : "Target Baru"}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                <DialogDescription className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {isSuccess
-                    ? "Data berhasil diperbarui"
+                    ? "Target tersimpan"
                     : goal
-                      ? "Perbarui nominal atau tenggat waktu"
-                      : "Tentukan sasaran nominal tabungan"}
+                      ? "Ubah target tabungan"
+                      : "Atur target & tenggat"}
                 </DialogDescription>
               </div>
             </div>
@@ -219,7 +219,7 @@ export function GoalDialog({ goal, open, onOpenChange }: GoalDialogProps) {
             <button
               type="button"
               onClick={() => handleClose(false)}
-              className="w-9 h-9 rounded-full bg-stone-100/90 dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 active:scale-95 flex items-center justify-center text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-100 transition-all cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full bg-[var(--surface-muted)] hover:bg-[var(--surface-inset)] active:scale-95 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-all cursor-pointer shrink-0"
               aria-label="Tutup"
             >
               <X className="h-4 w-4 stroke-[2.5]" />

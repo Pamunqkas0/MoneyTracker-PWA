@@ -222,7 +222,7 @@ export function CategorySettingsCard({ categories }: CategorySettingsCardProps) 
                   Edit Kategori
                 </DialogTitle>
                 <DialogDescription className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                  Perbarui nama dan emoji kategori kustom Anda
+                  Ubah nama & ikon kategori
                 </DialogDescription>
               </div>
             </div>

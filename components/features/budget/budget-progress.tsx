@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { Target } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { formatCurrency, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { BudgetItemRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
@@ -16,6 +17,7 @@ export function BudgetProgress({
   budgetItems: BudgetItemRow[];
   availableCategories: AvailableTransactionCategories;
 }) {
+  const { formatMoney } = usePrivacy();
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}
@@ -74,7 +76,7 @@ export function BudgetProgress({
 
                     <div className="flex items-baseline gap-1.5 shrink-0 ml-3">
                       <span className="text-[11px] text-[var(--muted-foreground)] tabular-nums">
-                        {formatCurrency(item.spent, true)}<span className="opacity-50"> / </span>{formatCurrency(item.limit, true)}
+                        {formatMoney(item.spent, true)}<span className="opacity-50"> / </span>{formatMoney(item.limit, true)}
                       </span>
                       <span className={cn("text-xs font-semibold tabular-nums w-8 text-right", pctColor)}>
                         {pct}%

@@ -218,12 +218,12 @@ export function EditTransactionDialog({
     <Dialog open={open} onOpenChange={handleDialogChange}>
       <DialogContent
         hideClose
-        className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[36px] sm:rounded-[36px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 shadow-2xl max-w-lg w-full"
+        className="p-0 overflow-hidden flex flex-col max-h-[90svh] sm:max-h-[86vh] h-auto rounded-t-[32px] sm:rounded-[36px] bg-[var(--surface-card)] border border-[var(--card-border)] shadow-2xl max-w-lg w-full"
       >
         {/* Dynamic Fixed Header */}
-        <div className="p-5 sm:p-6 pb-3 shrink-0">
+        <div className="p-5 sm:p-6 pb-3 shrink-0 border-b border-[var(--card-border)]">
           {/* Grab Handle Bar (Mobile) */}
-          <div className="w-12 h-1.5 bg-stone-200 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden" />
+          <div className="w-12 h-1.5 bg-[var(--surface-muted)] rounded-full mx-auto mb-3 sm:hidden" />
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -231,11 +231,11 @@ export function EditTransactionDialog({
                 <PencilLine className="h-5 w-5 stroke-[2.2]" />
               </TactileIconBadge>
               <div>
-                <DialogTitle className="text-lg sm:text-xl font-bold text-[#18181B] dark:text-slate-100 tracking-tight">
+                <DialogTitle className="text-lg sm:text-xl font-extrabold text-[var(--foreground)] tracking-tight">
                   Edit Transaksi
                 </DialogTitle>
-                <DialogDescription className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                  Perbarui detail atau nominal transaksi
+                <DialogDescription className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Ubah detail transaksi
                 </DialogDescription>
               </div>
             </div>

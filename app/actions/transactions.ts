@@ -473,4 +473,89 @@ export async function removeTransaction(id: string) {
   return { success: true };
 }
 
+export interface BulkImportTransactionItem {
+  name: string;
+  amount: number;
+  type: "income" | "expense";
+  category: string;
+  date: string;
+  notes?: string;
+}
+
+export async function importTransactionsBulk(params: {
+  bank_account_id: string;
+  updateBalance: boolean;
+  items: BulkImportTransactionItem[];
+}) {
+  const { supabase, userId } = await getAuthenticatedUserId();
+
+  if (!userId) {
+    return { success: false, error: "Anda harus login terlebih dahulu." };
+  }
+
+  if (!params.bank_account_id) {
+    return { success: false, error: "Pilih rekening tujuan impor." };
+  }
+
+  const validItems = (params.items || []).filter(
+    (item) => item.name?.trim() && Number.isFinite(item.amount) && item.amount > 0 && item.date
+  );
+
+  if (validItems.length === 0) {
+    return { success: false, error: "Tidak ada baris transaksi valid untuk diimpor." };
+  }
+
+  const rows = validItems.map((item) => ({
+    id: crypto.randomUUID(),
+    user_id: userId,
+    name: item.name.trim().slice(0, 80),
+    amount: Math.round(item.amount),
+    type: item.type,
+    category: item.category || (item.type === "income" ? "salary" : "other"),
+    date: item.date,
+    notes: item.notes?.trim() || "Impor CSV",
+    bank_account_id: params.bank_account_id,
+    transfer_account_id: null,
+  }));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).from("transactions").insert(rows);
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  try {
+    if (params.updateBalance) {
+      let netDelta = 0;
+      for (const row of rows) {
+        netDelta += row.type === "income" ? row.amount : -row.amount;
+      }
+      if (netDelta !== 0) {
+        await applyAccountDelta(supabase, params.bank_account_id, netDelta);
+      }
+    }
+
+    const expenseByCat: Record<string, number> = {};
+    for (const row of rows) {
+      if (row.type === "expense") {
+        expenseByCat[row.category] = (expenseByCat[row.category] || 0) + row.amount;
+      }
+    }
+    for (const [category, total] of Object.entries(expenseByCat)) {
+      await applyBudgetDelta(supabase, category, total);
+    }
+  } catch (updateError) {
+    return {
+      success: false,
+      error:
+        updateError instanceof Error
+          ? updateError.message
+          : "Transaksi tersimpan, tetapi gagal memperbarui saldo.",
+    };
+  }
+
+  revalidateFinancePages();
+  return { success: true, importedCount: rows.length };
+}
+
 // ── Budget Actions ──────────────────────────────────────────────────────────

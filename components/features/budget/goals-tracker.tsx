@@ -14,7 +14,8 @@ const GoalDetailDialog = dynamic(
   () => import("./goal-detail-dialog").then((mod) => mod.GoalDetailDialog),
   { ssr: false }
 );
-import { formatCurrency, formatDate, cn } from "@/lib/utils";
+import { formatDate, cn } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { SavingsGoalRow } from "@/lib/supabase/types";
 import { AnimatedEmoji } from "@/components/ui/animated-emoji";
 
@@ -22,6 +23,7 @@ export function GoalsTracker({ goals }: { goals: SavingsGoalRow[] }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoalRow | null>(null);
+  const { formatMoney } = usePrivacy();
   const [selectedGoal, setSelectedGoal] = useState<SavingsGoalRow | null>(null);
 
   const openAddDialog = () => {
@@ -138,11 +140,11 @@ export function GoalsTracker({ goals }: { goals: SavingsGoalRow[] }) {
                   {/* Row 3: Detail Angka Nominal */}
                   <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-[var(--muted-foreground)] tabular-nums font-medium">
                     <span>
-                      Terkumpul: {formatCurrency(goal.current_amount, true)}
+                      Terkumpul: {formatMoney(goal.current_amount, true)}
                     </span>
                     <span className="flex items-center gap-1">
                       <span className="opacity-50">dari</span> 
-                      <span className="text-[var(--foreground)] font-semibold">{formatCurrency(goal.target_amount, true)}</span>
+                      <span className="text-[var(--foreground)] font-semibold">{formatMoney(goal.target_amount, true)}</span>
                     </span>
                   </div>
                 </motion.div>

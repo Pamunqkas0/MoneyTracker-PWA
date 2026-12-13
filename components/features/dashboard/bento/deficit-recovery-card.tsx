@@ -24,7 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { DeficitRecoveryPlan } from "@/lib/deficit-recovery-types";
 
 interface DeficitRecoveryCardProps {
@@ -42,6 +42,7 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
   const [dismissed, setDismissed] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
+  const { formatMoney } = usePrivacy();
   const [activeRecommendation, setActiveRecommendation] = useState(0);
   const [error, setError] = useState("");
   const prefersReducedMotion = useReducedMotion();
@@ -70,21 +71,21 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
       icon: <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />,
       title: flexible ? `Pangkas ${flexible.label}` : "Pangkas pos fleksibel",
       description: flexible
-        ? `Hemat ${formatCurrency(flexible.reductionAmount)} dari budget bulan ini.`
+        ? `Hemat ${formatMoney(flexible.reductionAmount)} dari budget bulan ini.`
         : "Belum ada kategori fleksibel yang bisa dikurangi.",
     },
     {
       badgeVariant: "yellow",
       icon: <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />,
       title: "Batas harian",
-      description: `Sisihkan ${formatCurrency(plan.dailyRecoveryTarget)} per hari agar arus kas kembali positif.`,
+      description: `Sisihkan ${formatMoney(plan.dailyRecoveryTarget)} per hari agar arus kas kembali positif.`,
     },
     {
       badgeVariant: "lime",
       icon: <PiggyBank className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />,
       title: "Tinjau tabungan",
       description: plan.savingsGoal
-        ? `Tunda ${formatCurrency(plan.savingsGoal.suggestedAmount)} ke ${plan.savingsGoal.name}.`
+        ? `Tunda ${formatMoney(plan.savingsGoal.suggestedAmount)} ke ${plan.savingsGoal.name}.`
         : "Tinjau setoran sukarela bulan ini.",
     },
   ];
@@ -142,7 +143,7 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
                 Rencana pemulihan
               </h2>
               <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-[#C23B16] dark:text-[#FFA88C] tabular-nums leading-snug">
-                {periodLabel} • Defisit {formatCurrency(plan.deficitAmount)}
+                {periodLabel} • Defisit {formatMoney(plan.deficitAmount)}
               </p>
             </div>
           </div>
@@ -239,9 +240,9 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
                 Pemulihan bulan ini
               </span>
               <p className="mt-0.5 text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums truncate">
-                {formatCurrency(plan.recoveredAmount)}{" "}
+                {formatMoney(plan.recoveredAmount)}{" "}
                 <span className="font-semibold text-[var(--muted-foreground)]">
-                  / {formatCurrency(plan.deficitAmount)}
+                  / {formatMoney(plan.deficitAmount)}
                 </span>
               </p>
             </div>
@@ -320,14 +321,14 @@ export function DeficitRecoveryCard({ plan }: DeficitRecoveryCardProps) {
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-[var(--muted-foreground)]">Limit saat ini</p>
                   <p className="truncate text-sm font-bold tabular-nums text-[var(--foreground)]">
-                    {flexible ? formatCurrency(flexible.currentLimit) : "-"}
+                    {flexible ? formatMoney(flexible.currentLimit) : "-"}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
                 <div className="min-w-0 text-right">
                   <p className="text-[11px] font-medium text-[var(--muted-foreground)]">Limit baru</p>
                   <p className="truncate text-sm font-black tabular-nums text-[#E85024]">
-                    {flexible ? formatCurrency(flexible.proposedLimit) : "-"}
+                    {flexible ? formatMoney(flexible.proposedLimit) : "-"}
                   </p>
                 </div>
               </div>

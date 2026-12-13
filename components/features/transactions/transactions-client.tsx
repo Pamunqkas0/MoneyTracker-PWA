@@ -11,6 +11,8 @@ import {
   TrendingUp,
   TrendingDown,
   Download,
+  Upload,
+  FileText,
   Calendar,
   FilterX,
   SlidersHorizontal,
@@ -41,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import { removeTransaction, deleteMultipleTransactions } from "@/app/actions";
 const EditTransactionDialog = dynamic(
   () =>
@@ -53,6 +56,13 @@ const TransactionDialog = dynamic(
   () =>
     import("@/components/features/transactions/transaction-dialog").then(
       (mod) => mod.TransactionDialog
+    ),
+  { ssr: false }
+);
+const ImportCsvDialog = dynamic(
+  () =>
+    import("@/components/features/transactions/import-csv-dialog").then(
+      (mod) => mod.ImportCsvDialog
     ),
   { ssr: false }
 );
@@ -115,6 +125,7 @@ export function TransactionsClient({
   currentYear: initialYear,
 }: TransactionsClientProps) {
   const router = useRouter();
+  const { isPrivacyMode, formatMoney } = usePrivacy();
   const [currentMonth, setCurrentMonth] = useState(initialMonth);
   const [currentYear, setCurrentYear] = useState(initialYear);
 
@@ -149,6 +160,7 @@ export function TransactionsClient({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingTransaction, setEditingTransaction] = useState<TransactionRow | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
@@ -178,7 +190,11 @@ export function TransactionsClient({
 
     if (typeFilter !== "all") result = result.filter((tx) => tx.type === typeFilter);
     if (categoryFilter !== "all") result = result.filter((tx) => tx.category === categoryFilter);
-    if (bankFilter !== "all") result = result.filter((tx) => tx.bank_account_id === bankFilter);
+    if (bankFilter !== "all") {
+      result = result.filter(
+        (tx) => tx.bank_account_id === bankFilter || tx.transfer_account_id === bankFilter
+      );
+    }
 
     result.sort((a, b) => {
       if (sortBy === "date_desc") return new Date(b.date).getTime() - new Date(a.date).getTime();
@@ -472,6 +488,14 @@ export function TransactionsClient({
     return () => window.clearTimeout(timeout);
   }, [deleteFeedback]);
 
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   const handleExportCSV = () => {
     if (filteredAndSorted.length === 0) {
       alert("Tidak ada transaksi untuk diekspor.");
@@ -489,13 +513,193 @@ export function TransactionsClient({
       `"${(tx.notes || "").replace(/"/g, '""')}"`,
     ]);
 
+    const bankSuffix =
+      bankFilter !== "all" && BANK_MAP[bankFilter]?.name
+        ? `_${BANK_MAP[bankFilter].name.replace(/\s+/g, "_")}`
+        : "";
     const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
     const link = document.createElement("a");
     link.setAttribute("href", encodeURI(csvContent));
-    link.setAttribute("download", `Transaksi_${MONTHS[currentMonth]?.label}_${currentYear}.csv`);
+    link.setAttribute("download", `Transaksi_${MONTHS[currentMonth]?.label}_${currentYear}${bankSuffix}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const handleExportPDF = () => {
+    if (filteredAndSorted.length === 0) {
+      alert("Tidak ada transaksi untuk dicetak.");
+      return;
+    }
+
+    const filteredIncome = filteredAndSorted
+      .filter((tx) => tx.type === "income")
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const filteredExpense = filteredAndSorted
+      .filter((tx) => tx.type === "expense")
+      .reduce((sum, tx) => sum + tx.amount, 0);
+    const filteredNet = filteredIncome - filteredExpense;
+
+    const periodLabel = `${MONTHS[currentMonth]?.label || ""} ${currentYear}`;
+    const bankLabel =
+      bankFilter !== "all" ? BANK_MAP[bankFilter]?.name || "Rekening Terpilih" : "Semua Rekening";
+
+    const rowsHtml = filteredAndSorted
+      .map((tx) => {
+        const typeLabel =
+          tx.type === "income" ? "Pemasukan" : tx.type === "transfer" ? "Transfer" : "Pengeluaran";
+        const catLabel = availableCategories.bySlug[tx.category]?.name || tx.category || "-";
+        const accountLabel = BANK_MAP[tx.bank_account_id]?.name || "Dompet";
+        const sign = tx.type === "income" ? "+" : tx.type === "expense" ? "-" : "";
+        const amountColor =
+          tx.type === "income" ? "#166534" : tx.type === "transfer" ? "#1D4ED8" : "#18181B";
+
+        return `
+          <tr>
+            <td>${escapeHtml(formatDate(tx.date, "dd MMM yyyy"))}</td>
+            <td>
+              <div class="tx-name">${escapeHtml(tx.name || "-")}</div>
+              ${tx.notes ? `<div class="tx-note">${escapeHtml(tx.notes)}</div>` : ""}
+            </td>
+            <td>${escapeHtml(catLabel)}</td>
+            <td>${escapeHtml(accountLabel)}</td>
+            <td>${escapeHtml(typeLabel)}</td>
+            <td class="num" style="color:${amountColor}">${sign}${escapeHtml(formatCurrency(tx.amount))}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const printWindow = window.open("", "_blank", "width=960,height=720");
+    if (!printWindow) {
+      alert("Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan PDF.");
+      return;
+    }
+
+    printWindow.document.write(`<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Laporan Transaksi ${escapeHtml(periodLabel)} - SavOr</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #18181B;
+      background: #FFFFFF;
+      margin: 0;
+      padding: 28px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #F2EFE9;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .brand { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+    .brand span { color: #E85024; }
+    .meta { text-align: right; color: #6B6B73; font-size: 11px; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      border: 1px solid #E5E1D8;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #FAF8F5;
+    }
+    .card-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #6B6B73; }
+    .card-value { font-size: 16px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6B6B73;
+      border-bottom: 1.5px solid #E5E1D8;
+      padding: 8px 6px;
+    }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; }
+    td {
+      padding: 9px 6px;
+      border-bottom: 1px solid #F2EFE9;
+      vertical-align: top;
+    }
+    .tx-name { font-weight: 700; color: #18181B; }
+    .tx-note { font-size: 10px; color: #6B6B73; margin-top: 2px; }
+    .footer {
+      margin-top: 22px;
+      font-size: 10px;
+      color: #6B6B73;
+      display: flex;
+      justify-content: space-between;
+    }
+    @media print {
+      body { padding: 0; }
+      @page { margin: 14mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Sav<span>O</span>r</div>
+      <div style="font-weight:700;margin-top:4px;">Laporan Ringkas Transaksi</div>
+    </div>
+    <div class="meta">
+      <div><strong>Periode:</strong> ${escapeHtml(periodLabel)}</div>
+      <div><strong>Rekening:</strong> ${escapeHtml(bankLabel)}</div>
+      <div><strong>Total Data:</strong> ${filteredAndSorted.length} transaksi</div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Total Pemasukan</div>
+      <div class="card-value" style="color:#166534;">+${escapeHtml(formatCurrency(filteredIncome))}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Total Pengeluaran</div>
+      <div class="card-value" style="color:#18181B;">-${escapeHtml(formatCurrency(filteredExpense))}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Arus Kas Bersih</div>
+      <div class="card-value" style="color:${filteredNet >= 0 ? "#166534" : "#B91C1C"};">${filteredNet >= 0 ? "+" : ""}${escapeHtml(formatCurrency(filteredNet))}</div>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Tanggal</th>
+        <th>Transaksi</th>
+        <th>Kategori</th>
+        <th>Rekening</th>
+        <th>Tipe</th>
+        <th class="num">Nominal</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div class="footer">
+    <span>Dicetak dari SavOr MoneyTracker</span>
+    <span>${escapeHtml(new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" }))}</span>
+  </div>
+  <script>
+    window.onload = function() {
+      window.focus();
+      window.print();
+    };
+  </script>
+</body>
+</html>`);
+    printWindow.document.close();
   };
 
   const resetAllFilters = () => {
@@ -551,18 +755,38 @@ export function TransactionsClient({
               </p>
             </div>
 
-            {/* Export CSV Pill */}
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              disabled={!hasLiveTransactions}
-              className="rounded-full bg-surface-muted/80 dark:bg-slate-800/80 border border-black/[0.04] dark:border-slate-700/60 px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1.5 shadow-2xs hover:bg-surface-muted dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer shrink-0 disabled:opacity-40"
-              title="Export CSV"
-            >
-              <Download className="w-3.5 h-3.5 text-[#E85024]" />
-              <span className="hidden sm:inline">Export</span>
-              <span>{filteredAndSorted.length}</span>
-            </button>
+            {/* Import, Export CSV & PDF Pills */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsImportOpen(true)}
+                className="rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] flex items-center gap-1.5 shadow-2xs hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer"
+                title="Import Mutasi CSV"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#0E93B0]" />
+                <span className="hidden xs:inline">Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                disabled={!hasLiveTransactions || filteredAndSorted.length === 0}
+                className="rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] px-3 py-1.5 text-xs font-bold text-[var(--foreground)] flex items-center gap-1.5 shadow-2xs hover:bg-[var(--surface-muted)] active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+                title="Ekspor CSV"
+              >
+                <Download className="w-3.5 h-3.5 text-[#E85024]" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                disabled={!hasLiveTransactions || filteredAndSorted.length === 0}
+                className="rounded-full bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 shadow-2xs hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+                title="Cetak atau Simpan PDF"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>PDF</span>
+              </button>
+            </div>
           </div>
 
           {/* Row 2: Unified Period & Timeframe Selector Toolbar */}
@@ -651,7 +875,7 @@ export function TransactionsClient({
                 Saldo Kas Bersih
               </span>
               <h2 className="text-[clamp(1.35rem,5.8vw,2.15rem)] lg:text-4xl font-black text-[#18181B] dark:text-white tracking-tight tabular-nums whitespace-nowrap leading-tight">
-                {stats.net >= 0 ? "+" : ""}{formatCurrency(stats.net, false)}
+                {isPrivacyMode ? "*****" : `${stats.net >= 0 ? "+" : ""}${formatMoney(stats.net, false)}`}
               </h2>
               <div className="pt-0.5">
                 <div
@@ -715,7 +939,7 @@ export function TransactionsClient({
                       Pemasukan
                     </span>
                     <p className="mt-0.5 text-[clamp(0.85rem,3.9vw,1.25rem)] font-black text-[#18181B] dark:text-white tabular-nums whitespace-nowrap tracking-tight leading-tight">
-                      {formatCurrency(stats.income, false)}
+                      {formatMoney(stats.income, false)}
                     </p>
                   </div>
 
@@ -748,7 +972,7 @@ export function TransactionsClient({
                       Pengeluaran
                     </span>
                     <p className="mt-0.5 text-[clamp(0.85rem,3.9vw,1.25rem)] font-black text-[#18181B] dark:text-white tabular-nums whitespace-nowrap tracking-tight leading-tight">
-                      {formatCurrency(stats.expense, false)}
+                      {formatMoney(stats.expense, false)}
                     </p>
                   </div>
 
@@ -862,7 +1086,7 @@ export function TransactionsClient({
                       style={{ backgroundColor: dotAccentHex }}
                     />
                     <span>
-                      {activePoint.day} {MONTHS[currentMonth]?.label?.slice(0, 3)} · {activePoint.val >= 0 ? "+" : "−"}{formatCurrency(Math.abs(activePoint.val), true)}
+                      {activePoint.day} {MONTHS[currentMonth]?.label?.slice(0, 3)} · {isPrivacyMode ? "*****" : `${activePoint.val >= 0 ? "+" : "−"}${formatMoney(Math.abs(activePoint.val), true)}`}
                     </span>
                   </div>
                 )}
@@ -1027,7 +1251,9 @@ export function TransactionsClient({
                   </span>
                   <span className="text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums">
                     {hasLiveTransactions
-                      ? `${activePoint.val >= 0 ? "+" : "−"}${formatCurrency(Math.abs(activePoint.val), false)}`
+                      ? isPrivacyMode
+                        ? "*****"
+                        : `${activePoint.val >= 0 ? "+" : "−"}${formatMoney(Math.abs(activePoint.val), false)}`
                       : "Rp 0"}
                   </span>
                 </div>
@@ -1064,7 +1290,7 @@ export function TransactionsClient({
                 ? "bg-[#FEF08A]/70 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200"
                 : "bg-[#FFE2D9] dark:bg-rose-950/60 text-rose-900 dark:text-rose-200"
             )}>
-              {stats.net >= 0 ? `Surplus ${formatCurrency(stats.net, true)}` : `Defisit ${formatCurrency(Math.abs(stats.net), true)}`}
+              {stats.net >= 0 ? `Surplus ${formatMoney(stats.net, true)}` : `Defisit ${formatMoney(Math.abs(stats.net), true)}`}
             </div>
           </div>
 
@@ -1072,14 +1298,14 @@ export function TransactionsClient({
           <div className="flex items-baseline justify-between gap-2 flex-wrap">
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl sm:text-3xl font-black text-[#18181B] dark:text-white tracking-tight tabular-nums">
-                {formatCurrency(stats.burnRateDaily, true)}
+                {formatMoney(stats.burnRateDaily, true)}
               </span>
               <span className="text-xs text-stone-400 dark:text-slate-400 font-semibold">
                 /hari rata-rata
               </span>
             </div>
             <span className="text-xs sm:text-sm font-bold text-stone-700 dark:text-slate-300 tabular-nums">
-              {formatCurrency(stats.burnRateTotal, true)} / {formatCurrency(stats.burnRateBudget, true)}
+              {formatMoney(stats.burnRateTotal, true)} / {formatMoney(stats.burnRateBudget, true)}
             </span>
           </div>
 
@@ -1159,6 +1385,44 @@ export function TransactionsClient({
               {hasActiveFilters && <span className="w-1.5 h-1.5 rounded-full bg-[#E85024]" />}
             </button>
           </div>
+
+          {/* Quick Bank Account Filter Strip */}
+          {bankAccounts.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent_100%)]">
+              <button
+                type="button"
+                onClick={() => handleFilterChange(setBankFilter, "all")}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 border",
+                  bankFilter === "all"
+                    ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] border-[var(--brand-dark)] shadow-2xs"
+                    : "bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--card-border)] hover:text-[var(--foreground)]"
+                )}
+              >
+                <Wallet className="w-3 h-3" />
+                <span>Semua Rekening</span>
+              </button>
+              {bankAccounts.map((acc) => {
+                const isSelected = bankFilter === acc.id;
+                return (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={() => handleFilterChange(setBankFilter, isSelected ? "all" : acc.id)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 border",
+                      isSelected
+                        ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] border-[var(--brand-dark)] shadow-2xs"
+                        : "bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--card-border)] hover:text-[var(--foreground)]"
+                    )}
+                  >
+                    <CreditCard className="w-3 h-3 opacity-75" />
+                    <span>{acc.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Quick Filter Pills: Types & Dynamic Categories with Real Animated Emojis */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 -mx-1 px-1 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent_100%)]">
@@ -1274,7 +1538,7 @@ export function TransactionsClient({
                     "font-extrabold tabular-nums",
                     group.netAmount >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-stone-700 dark:text-slate-300"
                   )}>
-                    Net: {group.netAmount >= 0 ? "+" : ""}{formatCurrency(group.netAmount, false)}
+                    Net: {isPrivacyMode ? "*****" : `${group.netAmount >= 0 ? "+" : ""}${formatMoney(group.netAmount, false)}`}
                   </span>
                 </div>
 
@@ -1358,7 +1622,7 @@ export function TransactionsClient({
                             )}
                           >
                             {isIncome ? "+" : isTransfer ? "⇄ " : "−"}
-                            {formatCurrency(item.amount, false)}
+                            {formatMoney(item.amount, false)}
                           </p>
                           <p className="text-[10px] text-stone-600 dark:text-slate-300 font-medium mt-0.5">
                             {catMeta.name}
@@ -1453,7 +1717,7 @@ export function TransactionsClient({
                     Filter Transaksi
                   </DialogTitle>
                   <DialogDescription className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                    Saring berdasarkan jenis, rekening, kategori, dan urutan.
+                    Saring jenis, rekening & kategori
                   </DialogDescription>
                 </div>
               </div>
@@ -1686,6 +1950,15 @@ export function TransactionsClient({
           </div>
         </DialogContent>
       </Dialog>
+
+      {isImportOpen && (
+        <ImportCsvDialog
+          open={isImportOpen}
+          onOpenChange={setIsImportOpen}
+          bankAccounts={bankAccounts}
+          existingTransactions={initialTransactions}
+        />
+      )}
 
       <AnimatePresence>
         {deleteFeedback && (

@@ -10,6 +10,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { formatCurrency, cn } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { MonthlyData } from "@/lib/types";
 import type {
   BankAccountRow,
@@ -34,8 +35,10 @@ export function NetWorthBento({
   debtsReceivables = [],
   monthlyData = [],
 }: NetWorthBentoProps) {
+  const { isPrivacyMode } = usePrivacy();
   const [viewMode, setViewMode] = useState<"allocation" | "trend">("allocation");
   const [hideBalance, setHideBalance] = useState(false);
+  const isHidden = isPrivacyMode || hideBalance;
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number | null>(null);
 
   // 1. Compute real asset & liability totals
@@ -239,16 +242,16 @@ export function NetWorthBento({
       {/* Hero Net Worth Value */}
       <div>
         <p className="text-[clamp(1.65rem,6.6vw,2.15rem)] font-black text-[var(--foreground)] tracking-tight tabular-nums whitespace-nowrap leading-tight">
-          {hideBalance ? "Rp •••••••••" : formatCurrency(metrics.netWorth)}
+          {isHidden ? "*****" : formatCurrency(metrics.netWorth)}
         </p>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-[#F4FCE6] dark:bg-[#1B3610]/60 border border-[#D8F5A2]/80 dark:border-emerald-800/40 px-2.5 py-0.5 text-[10.5px] font-bold text-[#166534] dark:text-[#D8F5A2] tabular-nums">
-            Aset {hideBalance ? "••••" : formatCurrency(metrics.grossAssets, true)}
+            Aset {isHidden ? "*****" : formatCurrency(metrics.grossAssets, true)}
           </span>
           {metrics.debtsTotal > 0 ? (
             <span className="rounded-full bg-[#FFE8E0] dark:bg-[#3D1C14] border border-[#F5D5BE]/80 dark:border-orange-900/40 px-2.5 py-0.5 text-[10.5px] font-bold text-[#C23B16] dark:text-[#FFA88C] tabular-nums">
-              Utang −{hideBalance ? "••••" : formatCurrency(metrics.debtsTotal, true)}
+              Utang {isHidden ? "*****" : `−${formatCurrency(metrics.debtsTotal, true)}`}
             </span>
           ) : (
             <span className="rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--muted-foreground)]">
@@ -301,7 +304,7 @@ export function NetWorthBento({
                     {bucket.label}
                   </span>
                   <p className="mt-0.5 text-xs sm:text-sm font-black text-[var(--foreground)] tabular-nums whitespace-nowrap tracking-tight truncate">
-                    {hideBalance ? "Rp •••••" : formatCurrency(bucket.amount)}
+                    {isHidden ? "*****" : formatCurrency(bucket.amount)}
                   </p>
                 </div>
               </div>
@@ -326,7 +329,7 @@ export function NetWorthBento({
                   style={{ backgroundColor: isPositiveTrend ? "#8CE644" : "#E85024" }}
                 />
                 <span>
-                  {activePoint.label} · {hideBalance ? "Rp ••••" : formatCurrency(activePoint.val, true)}
+                  {activePoint.label} · {isHidden ? "*****" : formatCurrency(activePoint.val, true)}
                 </span>
               </div>
 

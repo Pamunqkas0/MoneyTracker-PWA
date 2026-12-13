@@ -48,6 +48,7 @@ import type { BankAccountRow } from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
 import type { FinancialSummary } from "@/lib/types";
 import { formatCurrency, cn, resolveLogoUrl } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import { triggerHaptic } from "@/lib/haptics";
 import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import { getBankCardTheme, CardHardwareStrip } from "@/components/ui/bank-card-theme";
@@ -103,6 +104,7 @@ function DeckCard({
   onCopy,
 }: DeckCardProps) {
   const isFront = offset === 0;
+  const { isPrivacyMode, formatMoney } = usePrivacy();
   const dragX = useMotionValue(0);
   const dragRotate = useTransform(dragX, [-160, 0, 160], [-8, 0, 8]);
 
@@ -252,9 +254,11 @@ function DeckCard({
 
           <div className="relative z-10 my-2 flex items-center justify-between gap-3">
             <span className="text-2xl sm:text-3xl xl:text-[32px] font-black tracking-tight tabular-nums block leading-tight drop-shadow-2xs">
-              {item.currencySymbol === "Rp"
-                ? formatCurrency(item.rawBalance)
-                : `${item.currencySymbol}${item.balanceDisplay}`}
+              {isPrivacyMode
+                ? "*****"
+                : item.currencySymbol === "Rp"
+                  ? formatMoney(item.rawBalance)
+                  : `${item.currencySymbol}${item.balanceDisplay}`}
             </span>
             <CardHardwareStrip
               chipStyle={theme.chipStyle}
@@ -365,6 +369,7 @@ export function LeftColumnBento({
   availableCategories,
   onAddAccountClick,
 }: LeftColumnBentoProps) {
+  const { formatMoney } = usePrivacy();
   const totalBalance = summary?.totalBalance ?? 1222.0;
 
   // Preset Currency List dengan bendera SVG yang presisi
@@ -463,7 +468,7 @@ export function LeftColumnBento({
         id: acc.id,
         name: acc.name,
         bankName: acc.bank_name || acc.name,
-        balanceDisplay: formatCurrency(acc.balance, true),
+        balanceDisplay: formatMoney(acc.balance, true),
         rawBalance: acc.balance,
         currencySymbol: "Rp",
         accountNumber: last4,
@@ -478,7 +483,7 @@ export function LeftColumnBento({
         ),
       };
     });
-  }, [bankAccounts, defaultCurrencies]);
+  }, [bankAccounts, defaultCurrencies, formatMoney]);
 
   // Selected account state & 3D Flip state
   const [selectedId, setSelectedId] = useState<string>(() => unifiedAccounts[0]?.id || "curr-usd");
@@ -796,7 +801,7 @@ export function LeftColumnBento({
           <div className="flex items-end justify-between relative z-10 mt-3.5 pr-28 sm:pr-36">
             <div>
               <div className="text-[clamp(1.4rem,6vw,1.875rem)] font-black text-[#18181B] tracking-tight tabular-nums whitespace-nowrap leading-tight">
-                {formatCurrency(totalBalance)}
+                {formatMoney(totalBalance)}
               </div>
               <p className="text-xs font-bold text-stone-700 mt-1">
                 {summary?.balanceGrowth !== undefined && summary.balanceGrowth !== 0

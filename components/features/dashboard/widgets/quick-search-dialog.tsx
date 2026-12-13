@@ -1,10 +1,20 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
-import { Search, X, ArrowUpRight, TrendingUp, TrendingDown, ArrowRightLeft, Calendar, Tag } from "lucide-react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import {
+  Search,
+  X,
+  TrendingUp,
+  TrendingDown,
+  ArrowRightLeft,
+  ChevronRight,
+  RotateCcw,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { formatCurrency, cn } from "@/lib/utils";
+import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
+import { SavOrIllustration } from "@/components/ui/illustrations";
+import { formatDate, cn } from "@/lib/utils";
+import { usePrivacy } from "@/components/providers/privacy-provider";
 import type { TransactionRow } from "@/lib/supabase/types";
 import { triggerHaptic } from "@/lib/haptics";
 
@@ -15,24 +25,39 @@ interface QuickSearchDialogProps {
   onSelectTransaction?: (tx: TransactionRow) => void;
 }
 
+type TypeFilter = "all" | "expense" | "income" | "transfer";
+
+const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
+  { id: "all", label: "Semua" },
+  { id: "expense", label: "Pengeluaran" },
+  { id: "income", label: "Pemasukan" },
+  { id: "transfer", label: "Transfer" },
+];
+
 export function QuickSearchDialog({
   open,
   onOpenChange,
   transactions,
   onSelectTransaction,
 }: QuickSearchDialogProps) {
+  const { isPrivacyMode, formatMoney } = usePrivacy();
   const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) {
       setQuery("");
+      setTypeFilter("all");
+      setActiveIndex(-1);
     }
   }, [open]);
 
   // Shortcut ⌘K / Ctrl+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         onOpenChange(!open);
       }
@@ -41,124 +66,259 @@ export function QuickSearchDialog({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onOpenChange]);
 
+  const hasActiveFilter = query.trim().length > 0 || typeFilter !== "all";
+
   const filteredTransactions = useMemo(() => {
-    if (!query.trim()) {
-      return transactions.slice(0, 8); // Tampilkan 8 transaksi terbaru jika belum ada query
-    }
+    const byType =
+      typeFilter === "all"
+        ? transactions
+        : transactions.filter((tx) => tx.type === typeFilter);
+
     const q = query.toLowerCase().trim();
-    return transactions.filter((tx) => {
+    if (!q) {
+      return byType.slice(0, 10);
+    }
+
+    return byType.filter((tx) => {
       const nameMatch = tx.name?.toLowerCase().includes(q);
       const catMatch = tx.category?.toLowerCase().includes(q);
       const notesMatch = tx.notes?.toLowerCase().includes(q);
       const amountMatch = tx.amount.toString().includes(q);
-      return nameMatch || catMatch || notesMatch || amountMatch;
+      const dateMatch = tx.date?.toLowerCase().includes(q);
+      return nameMatch || catMatch || notesMatch || amountMatch || dateMatch;
     });
-  }, [transactions, query]);
+  }, [transactions, query, typeFilter]);
+
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [query, typeFilter]);
+
+  const handleSelect = (tx: TransactionRow) => {
+    triggerHaptic("selection");
+    onSelectTransaction?.(tx);
+    onOpenChange(false);
+  };
+
+  const handleReset = () => {
+    triggerHaptic("light");
+    setQuery("");
+    setTypeFilter("all");
+    inputRef.current?.focus();
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (filteredTransactions.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) =>
+        prev < filteredTransactions.length - 1 ? prev + 1 : 0
+      );
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) =>
+        prev > 0 ? prev - 1 : filteredTransactions.length - 1
+      );
+    } else if (e.key === "Enter" && activeIndex >= 0) {
+      e.preventDefault();
+      const target = filteredTransactions[activeIndex];
+      if (target) handleSelect(target);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[540px] p-0 overflow-hidden bg-white dark:bg-slate-900 rounded-[28px] border border-black/[0.06] dark:border-slate-800 shadow-2xl">
-        <DialogTitle className="sr-only">Cari Transaksi</DialogTitle>
-        {/* Search Header Input */}
-        <div className="flex items-center px-4 py-3.5 border-b border-black/[0.05] dark:border-slate-800 gap-3">
-          <Search className="w-5 h-5 text-stone-400 shrink-0" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ketik nama, kategori, nominal transaksi..."
-            autoFocus
-            className="border-0 focus-visible:ring-0 text-sm md:text-base font-semibold p-0 h-auto bg-transparent text-[#18181B] dark:text-slate-100 placeholder:text-stone-400 placeholder:font-normal"
-          />
-          {query && (
+      <DialogContent
+        showHandle
+        hideClose
+        className="sm:max-w-[540px] p-0 overflow-hidden bg-[var(--surface-card)] border border-[var(--card-border)] rounded-t-[32px] sm:rounded-[36px] shadow-2xl flex flex-col max-h-[86svh] sm:max-h-[82vh]"
+      >
+        {/* Top Header */}
+        <div className="px-5 pt-3 sm:pt-5 pb-3 space-y-3 border-b border-[var(--card-border)] bg-[var(--surface-card)] shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <DialogTitle className="text-[17px] font-extrabold tracking-tight text-[var(--foreground)]">
+                Cari Transaksi
+              </DialogTitle>
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--surface-inset)] text-[var(--text-secondary)] border border-[var(--card-border)]">
+                ⌘K
+              </span>
+            </div>
+
             <button
               type="button"
-              onClick={() => setQuery("")}
-              className="p-1 rounded-full text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
+              onClick={() => onOpenChange(false)}
+              aria-label="Tutup pencarian"
+              className="w-8 h-8 rounded-full bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-inset)] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4 stroke-[2.2]" />
             </button>
-          )}
-          <span className="hidden sm:inline-block text-[10px] font-mono bg-stone-100 dark:bg-slate-800 text-stone-500 px-2 py-0.5 rounded border border-stone-200 dark:border-slate-700">
-            ESC
-          </span>
+          </div>
+
+          {/* Tactile Inset Search Capsule */}
+          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] focus-within:ring-2 focus-within:ring-[#E85024] focus-within:border-[#E85024]/40 transition-all">
+            <Search className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleInputKeyDown}
+              placeholder="Cari nama, kategori, atau nominal..."
+              autoFocus
+              aria-label="Kata kunci pencarian transaksi"
+              className="w-full bg-transparent text-sm font-semibold text-[var(--foreground)] placeholder:text-[var(--text-secondary)] placeholder:font-normal focus:outline-none min-w-0"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  inputRef.current?.focus();
+                }}
+                aria-label="Hapus kata kunci"
+                className="w-6 h-6 rounded-full bg-[var(--surface-card)] text-[var(--text-secondary)] hover:text-[var(--foreground)] flex items-center justify-center transition-colors cursor-pointer shrink-0 border border-[var(--card-border)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Quick Type Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
+            {TYPE_FILTERS.map((filter) => {
+              const isActive = typeFilter === filter.id;
+              return (
+                <button
+                  key={filter.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setTypeFilter(filter.id);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer",
+                    isActive
+                      ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-sm"
+                      : "bg-[var(--surface-inset)] text-[var(--text-secondary)] hover:text-[var(--foreground)] border border-[var(--card-border)]"
+                  )}
+                >
+                  {filter.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Transaction Result List */}
-        <div className="max-h-[360px] overflow-y-auto p-3 space-y-1.5 scrollbar-thin">
-          <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
-            <span>{query ? `Hasil Pencarian (${filteredTransactions.length})` : "Transaksi Terbaru"}</span>
-            <span className="text-[10px] font-normal normal-case">Klik untuk detail</span>
+        <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6 sm:pb-5 space-y-2 scrollbar-thin">
+          <div className="flex items-center justify-between px-1.5 pb-1">
+            <span className="text-xs font-bold text-[var(--text-secondary)]">
+              {hasActiveFilter
+                ? `Hasil Pencarian (${filteredTransactions.length})`
+                : "Transaksi Terbaru"}
+            </span>
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+              Ketuk untuk detail
+            </span>
           </div>
 
           {filteredTransactions.length === 0 ? (
-            <div className="text-center py-10 text-stone-500 dark:text-slate-400">
-              <p className="text-sm font-semibold">Tidak ada transaksi ditemukan</p>
-              <p className="text-xs mt-1 text-stone-400">Coba kata kunci lain atau periksa ejaan</p>
+            <div className="rounded-[24px] bg-[var(--surface-inset)] border border-[var(--card-border)] px-5 py-8 flex flex-col items-center text-center">
+              <SavOrIllustration
+                variant="empty-transactions"
+                size="sm"
+                className="mb-3"
+              />
+              <p className="text-sm font-extrabold text-[var(--foreground)]">
+                Transaksi tidak ditemukan
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-[260px]">
+                Tidak ada catatan yang cocok dengan kata kunci atau filter saat ini.
+              </p>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] hover:opacity-90 transition-opacity cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Pencarian
+                </button>
+              )}
             </div>
           ) : (
-            filteredTransactions.map((tx) => {
-              const isExpense = tx.type === "expense";
-              const isIncome = tx.type === "income";
+            <div className="space-y-2">
+              {filteredTransactions.map((tx, idx) => {
+                const isExpense = tx.type === "expense";
+                const isIncome = tx.type === "income";
+                const isSelected = idx === activeIndex;
 
-              return (
-                <div
-                  key={tx.id}
-                  onClick={() => {
-                    triggerHaptic("selection");
-                    onSelectTransaction?.(tx);
-                    onOpenChange(false);
-                  }}
-                  className="flex items-center justify-between p-3 rounded-2xl hover:bg-stone-50 dark:hover:bg-slate-800/80 transition-all cursor-pointer group border border-transparent hover:border-black/[0.03] dark:hover:border-slate-700/60 select-none"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={cn(
-                        "w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 shadow-2xs font-bold",
-                        isIncome
-                          ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
-                          : isExpense
-                          ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
-                          : "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
-                      )}
-                    >
-                      {isIncome ? (
-                        <TrendingUp className="w-4 h-4" />
-                      ) : isExpense ? (
-                        <TrendingDown className="w-4 h-4" />
-                      ) : (
-                        <ArrowRightLeft className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-bold text-[#18181B] dark:text-slate-100 truncate group-hover:text-[#E85024] transition-colors">
-                        {tx.name}
-                      </p>
-                      <div className="flex items-center gap-2 text-[10.5px] text-stone-500 dark:text-slate-400 mt-0.5">
-                        <span className="capitalize">{tx.category}</span>
-                        <span>•</span>
-                        <span>{tx.date}</span>
+                return (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => handleSelect(tx)}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    className={cn(
+                      "w-full text-left flex items-center justify-between gap-3 p-3 rounded-2xl transition-all cursor-pointer group border select-none active:scale-[0.99]",
+                      isSelected
+                        ? "bg-[var(--surface-inset)] border-[#E85024]/30 shadow-xs"
+                        : "bg-[var(--surface-inset)]/65 hover:bg-[var(--surface-inset)] border-transparent hover:border-[var(--card-border)]"
+                    )}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <TactileIconBadge
+                        variant={isIncome ? "lime" : isExpense ? "peach" : "blue"}
+                        size="md"
+                        shape="squircle"
+                      >
+                        {isIncome ? (
+                          <TrendingUp className="w-4 h-4" />
+                        ) : isExpense ? (
+                          <TrendingDown className="w-4 h-4" />
+                        ) : (
+                          <ArrowRightLeft className="w-4 h-4" />
+                        )}
+                      </TactileIconBadge>
+
+                      <div className="min-w-0">
+                        <p className="text-[13px] sm:text-sm font-bold text-[var(--foreground)] truncate group-hover:text-[#E85024] transition-colors">
+                          {tx.name}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] mt-0.5 flex-wrap">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[var(--surface-card)] border border-[var(--card-border)] text-[10px] font-semibold capitalize leading-none">
+                            {tx.category}
+                          </span>
+                          <span className="opacity-50">•</span>
+                          <span className="whitespace-nowrap">
+                            {formatDate(tx.date, "dd MMM yyyy")}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="text-right shrink-0">
-                    <p
-                      className={cn(
-                        "text-xs sm:text-sm font-black tabular-nums font-mono",
-                        isIncome
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : isExpense
-                          ? "text-[#18181B] dark:text-slate-100"
-                          : "text-blue-600 dark:text-blue-400"
-                      )}
-                    >
-                      {isIncome ? "+" : isExpense ? "-" : ""}
-                      {formatCurrency(tx.amount)}
-                    </p>
-                  </div>
-                </div>
-              );
-            })
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <p
+                        className={cn(
+                          "text-[13px] sm:text-sm font-black tabular-nums whitespace-nowrap",
+                          isIncome
+                            ? "text-[#2F6A0D] dark:text-[#C8F19A]"
+                            : isExpense
+                            ? "text-[var(--foreground)]"
+                            : "text-[#1D4ED8] dark:text-[#93C5FD]"
+                        )}
+                      >
+                        {isPrivacyMode
+                          ? "*****"
+                          : `${isIncome ? "+" : isExpense ? "-" : ""}${formatMoney(tx.amount)}`}
+                      </p>
+                      <ChevronRight className="w-3.5 h-3.5 text-[var(--text-secondary)] opacity-0 sm:group-hover:opacity-100 transition-opacity hidden sm:block" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       </DialogContent>

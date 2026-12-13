@@ -117,7 +117,7 @@ function AccountCard({ account, hidden }: { account: BankAccountRow; hidden: boo
         {/* Middle row: Full tabular balance */}
         <div className="my-1">
           <p className="text-xl sm:text-2xl font-black tracking-tight tabular-nums leading-none drop-shadow-2xs">
-            {hidden ? "Rp ••••••••" : formatCurrency(account.balance)}
+            {hidden ? "*****" : formatCurrency(account.balance)}
           </p>
         </div>
 
@@ -1454,7 +1454,7 @@ export function BankAccountsWidget({ accounts }: { accounts: BankAccountRow[] })
             <div className="absolute -right-6 -bottom-6 h-20 w-20 rounded-full bg-white/5" />
             <p className="text-[11px] font-medium text-emerald-100/90 tracking-wide uppercase">Total Semua Rekening</p>
             <p className="text-2xl sm:text-3xl font-black mt-1 tracking-tight tabular-nums leading-tight">
-              {hidden ? "Rp ••••••••" : formatCurrency(totalBalance)}
+              {hidden ? "*****" : formatCurrency(totalBalance)}
             </p>
             <div className="mt-2.5 flex items-center gap-2 text-[10px] text-emerald-100/70 font-medium">
               <span>{bankCount} Bank</span>
@@ -1546,7 +1546,7 @@ export function BankAccountsWidget({ accounts }: { accounts: BankAccountRow[] })
 
                   <div className="flex flex-col items-end shrink-0 text-right">
                     <p className="text-xs sm:text-sm font-bold text-[var(--foreground)] tabular-nums">
-                      {hidden ? "••••" : formatCurrency(account.balance, true)}
+                      {hidden ? "*****" : formatCurrency(account.balance, true)}
                     </p>
                     <p className="text-[9px] font-medium text-[var(--muted-foreground)] mt-0.5">{pct}% porsi</p>
                   </div>
