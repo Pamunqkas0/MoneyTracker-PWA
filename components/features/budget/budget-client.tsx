@@ -303,6 +303,7 @@ export function BudgetClient({
             username={username}
             bankAccounts={bankAccounts}
             availableCategories={availableCategories}
+            budgetItems={budgets}
           />
         </div>
         {/* ── 1. TOP HEADER (Navigation & Profile) ── */}

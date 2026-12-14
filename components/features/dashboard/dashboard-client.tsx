@@ -166,6 +166,9 @@ export function DashboardClient({
           bankAccounts={bankAccounts}
           availableCategories={availableCategories}
           recentNotifications={recentNotifications}
+          budgetItems={budgetItems}
+          upcomingBills={upcomingBills}
+          debtsReceivables={debtsReceivables}
         />
 
         {/* ── 4. Compact Command Strip (SavOr 1-Row Header) ── */}

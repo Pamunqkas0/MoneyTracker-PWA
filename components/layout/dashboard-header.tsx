@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { m, AnimatePresence } from "framer-motion";
@@ -19,10 +19,16 @@ import {
   WifiOff,
   Eye,
   EyeOff,
+  AlertTriangle,
+  Receipt,
+  Users,
+  ShieldCheck,
+  ChevronRight,
 } from "lucide-react";
 import { usePrivacy } from "@/components/providers/privacy-provider";
 import { signOutAction } from "@/lib/auth/actions";
-import { formatCurrency } from "@/lib/utils";
+import { daysUntil, cn } from "@/lib/utils";
+import { TactileIconBadge } from "@/components/ui/tactile-icon-badge";
 import { formatDistanceToNow } from "date-fns";
 import { id } from "date-fns/locale";
 import dynamic from "next/dynamic";
@@ -33,14 +39,33 @@ const TransactionDialog = dynamic(
     ),
   { ssr: false }
 );
-import type { BankAccountRow, TransactionRow } from "@/lib/supabase/types";
+import type {
+  BankAccountRow,
+  BudgetItemRow,
+  DebtReceivableRow,
+  TransactionRow,
+  UpcomingBillRow,
+} from "@/lib/supabase/types";
 import type { AvailableTransactionCategories } from "@/lib/supabase/queries";
+
+interface SmartAlertItem {
+  id: string;
+  kind: "budget" | "bill" | "debt";
+  severity: "danger" | "warning";
+  title: string;
+  subtitle: string;
+  amount: number;
+  href: string;
+}
 
 interface DashboardHeaderProps {
   username: string;
   bankAccounts: BankAccountRow[];
   availableCategories: AvailableTransactionCategories;
   recentNotifications?: TransactionRow[];
+  budgetItems?: BudgetItemRow[];
+  upcomingBills?: UpcomingBillRow[];
+  debtsReceivables?: DebtReceivableRow[];
 }
 
 export function DashboardHeader({
@@ -48,6 +73,9 @@ export function DashboardHeader({
   bankAccounts,
   availableCategories,
   recentNotifications = [],
+  budgetItems = [],
+  upcomingBills = [],
+  debtsReceivables = [],
 }: DashboardHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -56,8 +84,90 @@ export function DashboardHeader({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [defaultType, setDefaultType] = useState<"income" | "expense">("expense");
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<"alerts" | "activity">("alerts");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const { isPrivacyMode, togglePrivacyMode, formatMoney } = usePrivacy();
+
+  const smartAlerts = useMemo<SmartAlertItem[]>(() => {
+    const list: SmartAlertItem[] = [];
+
+    // 1. Tagihan jatuh tempo <= 3 hari atau terlambat
+    upcomingBills.forEach((bill) => {
+      const diff = daysUntil(bill.due_date);
+      if (diff <= 3) {
+        list.push({
+          id: `bill-${bill.id}`,
+          kind: "bill",
+          severity: diff <= 0 ? "danger" : "warning",
+          title: bill.name,
+          subtitle:
+            diff < 0
+              ? `Terlambat ${Math.abs(diff)} hari`
+              : diff === 0
+                ? "Jatuh tempo hari ini"
+                : `Jatuh tempo ${diff} hari lagi`,
+          amount: bill.amount,
+          href: "/dashboard",
+        });
+      }
+    });
+
+    // 2. Budget kategori >= 80% atau terlampaui
+    budgetItems.forEach((item) => {
+      if (!item.limit || item.limit <= 0) return;
+      const pct = Math.round((item.spent / item.limit) * 100);
+      if (pct >= 80) {
+        const catName = availableCategories.bySlug[item.category]?.name || item.category;
+        list.push({
+          id: `budget-${item.id}`,
+          kind: "budget",
+          severity: pct >= 100 ? "danger" : "warning",
+          title: `Budget ${catName}`,
+          subtitle: pct >= 100 ? `Melebihi batas (${pct}%)` : `Terpakai ${pct}% dari limit`,
+          amount: item.spent,
+          href: "/dashboard/budget",
+        });
+      }
+    });
+
+    // 3. Piutang / Utang aktif yang mendekati atau lewat tenggat
+    debtsReceivables.forEach((item) => {
+      if (item.status !== "open" || !item.due_date) return;
+      const diff = daysUntil(item.due_date);
+      if (diff <= 3) {
+        const remaining = Math.max(0, Number(item.amount || 0) - Number(item.paid_amount || 0));
+        if (remaining <= 0) return;
+        const prefix = item.type === "receivable" ? "Piutang" : "Utang";
+        list.push({
+          id: `debt-${item.id}`,
+          kind: "debt",
+          severity: diff <= 0 ? "danger" : "warning",
+          title: `${prefix} ${item.person_name}`,
+          subtitle:
+            diff < 0
+              ? `Lewat tenggat ${Math.abs(diff)} hari`
+              : diff === 0
+                ? "Tenggat hari ini"
+                : `Tenggat ${diff} hari lagi`,
+          amount: remaining,
+          href: "/dashboard",
+        });
+      }
+    });
+
+    return list.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "danger" ? -1 : 1));
+  }, [upcomingBills, budgetItems, debtsReceivables, availableCategories.bySlug]);
+
+  const urgentAlertCount = useMemo(
+    () => smartAlerts.filter((a) => a.severity === "danger").length,
+    [smartAlerts]
+  );
+
+  useEffect(() => {
+    if (isNotifOpen) {
+      setNotifTab(smartAlerts.length > 0 ? "alerts" : "activity");
+    }
+  }, [isNotifOpen, smartAlerts.length]);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -246,20 +356,32 @@ export function DashboardHeader({
             )}
           </button>
 
-          {/* Notification Button & Dropdown */}
+          {/* Notification Button & Dropdown (Smart Notification Center) */}
           <div className="relative" ref={notifRef}>
             <button
+              type="button"
               onClick={() => setIsNotifOpen((prev) => !prev)}
-              aria-label="Notifikasi"
-              className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white dark:bg-slate-800 border border-stone-200/70 dark:border-slate-700 text-stone-600 dark:text-slate-300 shadow-xs hover:bg-stone-50 dark:hover:bg-slate-700 hover:text-stone-900 dark:hover:text-white transition-all active:scale-95 cursor-pointer"
+              aria-label="Pusat Notifikasi"
+              className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--surface-card)] border border-[var(--card-border)] text-[var(--text-secondary)] shadow-xs hover:bg-[var(--surface-inset)] hover:text-[var(--foreground)] transition-all active:scale-95 cursor-pointer"
             >
               <Bell className="h-4 w-4" />
-              {recentNotifications.length > 0 && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-brand-orange ring-2 ring-white dark:ring-slate-800" />
+              {smartAlerts.length > 0 ? (
+                <span
+                  className={cn(
+                    "absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black text-white flex items-center justify-center ring-2 ring-[var(--surface-card)]",
+                    urgentAlertCount > 0 ? "bg-[#E85024]" : "bg-amber-500"
+                  )}
+                >
+                  {smartAlerts.length > 9 ? "9+" : smartAlerts.length}
+                </span>
+              ) : (
+                recentNotifications.length > 0 && (
+                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[#E85024] ring-2 ring-[var(--surface-card)]" />
+                )
               )}
             </button>
 
-            {/* Notification Dropdown */}
+            {/* Smart Notification Center Dropdown */}
             <AnimatePresence>
               {isNotifOpen && (
                 <m.div
@@ -267,25 +389,121 @@ export function DashboardHeader({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="fixed left-4 right-4 top-[72px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2.5 w-auto sm:w-80 origin-top sm:origin-top-right rounded-3xl border border-black/[0.06] dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xl backdrop-blur-xl z-50"
+                  className="fixed left-4 right-4 top-[72px] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2.5 w-auto sm:w-[340px] origin-top sm:origin-top-right rounded-[28px] border border-[var(--card-border)] bg-[var(--surface-card)] p-4 shadow-2xl z-50"
                 >
-                  <div className="mb-3 flex items-center justify-between pb-2 border-b border-stone-100 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xs font-bold text-stone-900 dark:text-slate-100">Notifikasi Aktivitas</h3>
-                      <span className="text-[10px] font-semibold text-brand-orange bg-pastel-peach/60 dark:bg-brand-orange/20 px-2 py-0.5 rounded-full">
-                        24 Jam
+                  {/* Header + Segmented Pill Tabs */}
+                  <div className="mb-3 flex flex-col gap-2.5 pb-3 border-b border-[var(--card-border)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-black text-[var(--foreground)] tracking-tight">
+                        Pusat Notifikasi
+                      </h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)] text-[var(--text-secondary)]">
+                        {smartAlerts.length} Peringatan
                       </span>
                     </div>
-                    <span className="text-[10px] font-semibold text-stone-500 dark:text-slate-400 bg-surface-muted dark:bg-slate-800 px-2 py-0.5 rounded-full">
-                      {recentNotifications.length} Baru
-                    </span>
+
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[var(--surface-inset)] border border-[var(--card-border)]">
+                      <button
+                        type="button"
+                        onClick={() => setNotifTab("alerts")}
+                        className={cn(
+                          "py-1.5 px-2.5 rounded-full text-[11px] font-bold transition-all cursor-pointer",
+                          notifTab === "alerts"
+                            ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs"
+                            : "text-[var(--text-secondary)] hover:text-[var(--foreground)]"
+                        )}
+                      >
+                        Peringatan ({smartAlerts.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNotifTab("activity")}
+                        className={cn(
+                          "py-1.5 px-2.5 rounded-full text-[11px] font-bold transition-all cursor-pointer",
+                          notifTab === "activity"
+                            ? "bg-[var(--brand-dark)] text-[var(--brand-dark-foreground)] shadow-2xs"
+                            : "text-[var(--text-secondary)] hover:text-[var(--foreground)]"
+                        )}
+                      >
+                        Aktivitas ({recentNotifications.length})
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex max-h-[300px] flex-col gap-2 overflow-y-auto pr-1">
-                    {recentNotifications.length === 0 ? (
-                      <div className="py-8 flex flex-col items-center justify-center gap-2 text-center text-stone-400 dark:text-slate-500">
+                  {/* Body List */}
+                  <div className="flex max-h-[320px] flex-col gap-2 overflow-y-auto pr-0.5 scrollbar-thin">
+                    {notifTab === "alerts" ? (
+                      smartAlerts.length === 0 ? (
+                        <div className="py-7 px-3 rounded-2xl bg-[var(--surface-inset)] border border-[var(--card-border)] flex flex-col items-center justify-center gap-2 text-center">
+                          <TactileIconBadge variant="lime" size="md" shape="circle">
+                            <ShieldCheck className="h-5 w-5" />
+                          </TactileIconBadge>
+                          <p className="text-xs font-extrabold text-[var(--foreground)]">
+                            Semua aman terkendali
+                          </p>
+                          <p className="text-[11px] text-[var(--text-secondary)]">
+                            Tidak ada budget kritis, tagihan mendesak, atau tenggat lewat.
+                          </p>
+                        </div>
+                      ) : (
+                        smartAlerts.map((alert) => {
+                          const isDanger = alert.severity === "danger";
+                          return (
+                            <Link
+                              key={alert.id}
+                              href={alert.href}
+                              onClick={() => setIsNotifOpen(false)}
+                              className={cn(
+                                "group flex items-center gap-2.5 rounded-2xl border p-2.5 transition-all",
+                                isDanger
+                                  ? "bg-[#FFF1E8] dark:bg-[#3B2118]/50 border-[#F5D5BE] dark:border-orange-900/50 hover:brightness-95"
+                                  : "bg-[#FFF8DC] dark:bg-[#3D2E0A]/45 border-[#F6CA65]/70 dark:border-amber-800/40 hover:brightness-95"
+                              )}
+                            >
+                              <TactileIconBadge
+                                variant={isDanger ? "coral" : "yellow"}
+                                size="sm"
+                                shape="squircle"
+                              >
+                                {alert.kind === "bill" ? (
+                                  <Receipt className="h-3.5 w-3.5" />
+                                ) : alert.kind === "debt" ? (
+                                  <Users className="h-3.5 w-3.5" />
+                                ) : (
+                                  <AlertTriangle className="h-3.5 w-3.5" />
+                                )}
+                              </TactileIconBadge>
+
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-extrabold text-[var(--foreground)]">
+                                  {alert.title}
+                                </p>
+                                <p
+                                  className={cn(
+                                    "text-[10.5px] font-bold mt-0.5 truncate",
+                                    isDanger
+                                      ? "text-[#C23B16] dark:text-[#FFA88C]"
+                                      : "text-[#713F12] dark:text-[#FDE68A]"
+                                  )}
+                                >
+                                  {alert.subtitle}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-[11px] font-black text-[var(--foreground)] tabular-nums whitespace-nowrap">
+                                  {formatMoney(alert.amount, true)}
+                                </span>
+                                <ChevronRight className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                              </div>
+                            </Link>
+                          );
+                        })
+                      )
+                    ) : recentNotifications.length === 0 ? (
+                      <div className="py-8 flex flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]">
                         <Bell className="h-7 w-7 opacity-30" />
-                        <span className="text-xs font-medium">Belum ada aktivitas baru.</span>
+                        <span className="text-xs font-semibold">Belum ada aktivitas 24 jam terakhir.</span>
                       </div>
                     ) : (
                       recentNotifications.map((notif) => {
@@ -294,32 +512,33 @@ export function DashboardHeader({
                         return (
                           <div
                             key={notif.id}
-                            className="group flex items-start gap-3 rounded-2xl border border-stone-100 dark:border-slate-800 bg-surface-muted/40 dark:bg-slate-800/50 p-2.5 transition-all hover:bg-surface-muted dark:hover:bg-slate-800"
+                            className="group flex items-start gap-2.5 rounded-2xl border border-[var(--card-border)] bg-[var(--surface-inset)] p-2.5 transition-all hover:bg-[var(--surface-muted)]"
                           >
-                            <div
-                              className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${
-                                isIncome
-                                  ? "bg-pastel-green dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300"
-                                  : "bg-pastel-peach dark:bg-rose-950/80 text-brand-orange dark:text-rose-300"
-                              }`}
+                            <TactileIconBadge
+                              variant={isIncome ? "lime" : "peach"}
+                              size="sm"
+                              shape="squircle"
                             >
                               <Icon className="h-3.5 w-3.5" />
-                            </div>
+                            </TactileIconBadge>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-bold text-stone-900 dark:text-slate-100">
+                              <p className="truncate text-xs font-bold text-[var(--foreground)]">
                                 {notif.name}
                               </p>
-                              <div className="flex items-center justify-between mt-0.5">
+                              <div className="flex items-center justify-between gap-2 mt-0.5">
                                 <span
-                                  className={`text-xs font-extrabold ${
-                                    isIncome ? "text-emerald-700 dark:text-emerald-400" : "text-stone-900 dark:text-slate-200"
-                                  }`}
+                                  className={cn(
+                                    "text-xs font-black tabular-nums whitespace-nowrap",
+                                    isIncome
+                                      ? "text-[#166534] dark:text-[#D8F5A2]"
+                                      : "text-[var(--foreground)]"
+                                  )}
                                 >
                                   {isPrivacyMode
                                     ? "*****"
                                     : `${isIncome ? "+" : "-"}${formatMoney(notif.amount)}`}
                                 </span>
-                                <span className="text-[9px] text-stone-400 dark:text-slate-500">
+                                <span className="text-[10px] text-[var(--text-secondary)] truncate">
                                   {formatDistanceToNow(new Date(notif.created_at), {
                                     addSuffix: true,
                                     locale: id,
